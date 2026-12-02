@@ -56,7 +56,7 @@ namespace KleeneStar.Portal.WebFragment
             Title = _ => "kleenestar.core:view.table.title";
             Table.Bind = _ => new Binding()
                 .Add(new BindSearch() { Source = PortalMineViewSearchFragment.ContentId })
-                .Add(new BindFilter())
+                .Add(new BindQuickbar())
                 .Add(new BindPaging() { Source = PortalMineViewPaginationFragment.ContentId });
 
             Add(Table);
