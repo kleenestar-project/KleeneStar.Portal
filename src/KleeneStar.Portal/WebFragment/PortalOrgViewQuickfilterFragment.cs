@@ -28,7 +28,7 @@ namespace KleeneStar.Portal.WebFragment
         /// <summary>
         /// Gets the quick filter control for the REST-based issue query.
         /// </summary>
-        public ControlDataQuickfilter Quickfilter { get; } = new ControlDataQuickfilter(ContentId)
+        public ControlDataQuickbar Quickfilter { get; } = new ControlDataQuickbar(ContentId)
         {
             ServiceFactory = _ => DataServiceDescriptor.QueryData(PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues.Org.Quickfilter>().ToString())
         };
