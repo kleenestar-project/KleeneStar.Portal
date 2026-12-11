@@ -682,8 +682,9 @@ namespace KleeneStar.Portal.WebManager
                 return [];
             }
 
+            // an abstract workspace holds no requests: it is a base for other workspaces
             var workspaces = ReadWorkspaces()
-                .Where(w => w.State == WorkspaceState.Active);
+                .Where(w => w.State == WorkspaceState.Active && !w.Abstract);
 
             // tenant-scoped: an identity with a tenant only sees workspaces that
             // serve it. Operator-side identities (no tenant) see every active workspace
@@ -1104,6 +1105,9 @@ namespace KleeneStar.Portal.WebManager
             return [.. CoreHub.ClassManager
                 .GetClasses(new Query<Class>().Where(x => x.PortalVisible))
                 .Where(c => c.State == ClassState.Active && !c.IsAbstract)
+
+                // a class of an abstract workspace takes no requests there
+                .Where(c => CoreHub.WorkspaceManager.GetWorkspace(c.WorkspaceId)?.Abstract != true)
                 .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)];
         }
 
