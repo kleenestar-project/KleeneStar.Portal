@@ -7,6 +7,7 @@ using WebExpress.WebApp.WebPage;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebPage;
 using WebExpress.WebUI.WebControl;
+using WebExpress.WebUI.WebIcon;
 
 namespace KleeneStar.Portal.WWW.Issues._issuekey_.Accept
 {
@@ -111,6 +112,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Accept
 
             var form = new ControlModalForm("portal-accept-form")
             {
+                Icon = _ => new IconCheck(),
                 Uri = _ => PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Accept>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))
             };
 

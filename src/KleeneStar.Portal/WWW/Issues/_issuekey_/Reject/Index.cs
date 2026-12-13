@@ -7,6 +7,7 @@ using WebExpress.WebApp.WebPage;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebPage;
 using WebExpress.WebUI.WebControl;
+using WebExpress.WebUI.WebIcon;
 
 namespace KleeneStar.Portal.WWW.Issues._issuekey_.Reject
 {
@@ -96,6 +97,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Reject
 
             var form = new ControlModalForm("portal-reject-form")
             {
+                Icon = _ => new IconXmark(),
                 Uri = _ => PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Reject>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))
             };
 

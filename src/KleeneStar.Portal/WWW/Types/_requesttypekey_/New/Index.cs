@@ -12,6 +12,7 @@ using WebExpress.WebCore.Internationalization;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebPage;
 using WebExpress.WebUI.WebControl;
+using WebExpress.WebUI.WebIcon;
 
 namespace KleeneStar.Portal.WWW.Types._requesttypekey_.New
 {
@@ -119,6 +120,7 @@ namespace KleeneStar.Portal.WWW.Types._requesttypekey_.New
             // control renders the standard layout (label, input, validation, submit).
             var form = new ControlModalForm("portal-create-issue-form")
             {
+                Icon = _ => new IconPlus(),
                 Uri = _ => PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues.Index>()
             };
 

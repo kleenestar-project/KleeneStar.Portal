@@ -11,6 +11,7 @@ using WebExpress.WebCore.Internationalization;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebPage;
 using WebExpress.WebUI.WebControl;
+using WebExpress.WebUI.WebIcon;
 
 namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fields
 {
@@ -112,6 +113,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fiel
                 ?.BindParameters(new ClassIdParameter(classId.ToString()));
             var addForm = new ControlModalForm("portal-field-add-form")
             {
+                Icon = _ => new IconPlus(),
                 Uri = _ => createUri,
                 Method = _ => WebExpress.WebCore.WebMessage.RequestMethod.POST
             };
@@ -174,6 +176,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fiel
 
                 var editForm = new ControlModalForm($"portal-field-edit-form-{capturedId}")
                 {
+                    Icon = _ => new IconPen(),
                     Uri = _ => updateUri,
                     Method = _ => WebExpress.WebCore.WebMessage.RequestMethod.PUT
                 };
@@ -190,6 +193,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fiel
 
                 var cloneForm = new ControlModalForm($"portal-field-clone-form-{capturedId}")
                 {
+                    Icon = _ => new IconClone(),
                     Uri = _ => cloneUri,
                     Method = _ => WebExpress.WebCore.WebMessage.RequestMethod.POST
                 };
@@ -197,6 +201,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fiel
 
                 var deleteForm = new ControlModalFormConfirmDelete($"portal-field-delete-form-{capturedId}")
                 {
+                    Icon = _ => new IconTrash(),
                     Uri = _ => deleteUri,
                     Method = _ => WebExpress.WebCore.WebMessage.RequestMethod.DELETE
                 };

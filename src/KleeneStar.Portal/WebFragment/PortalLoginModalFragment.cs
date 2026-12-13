@@ -7,6 +7,7 @@ using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebFragment;
 using WebExpress.WebCore.WebHtml;
 using WebExpress.WebUI.WebFragment;
+using WebExpress.WebUI.WebIcon;
 using WebExpress.WebUI.WebPage;
 
 namespace KleeneStar.Portal.WebFragment
@@ -50,6 +51,7 @@ namespace KleeneStar.Portal.WebFragment
             : base("modal-login")
         {
             FragmentContext = fragmentContext;
+            Icon = _ => new IconRightToBracket();
             Header = _ => "kleenestar.portal:login.title";
 
             ServiceFactory = _ => DataServiceDescriptor.SubmitData
