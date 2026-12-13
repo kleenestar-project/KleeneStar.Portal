@@ -132,15 +132,14 @@ namespace KleeneStar.Portal.WebManager
             return GetOrganizationMembers(null);
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Lists the active members of the caller's organization.
+        /// </summary>
+        /// <param name="callerId">The caller or <see langword="null"/> for the current identity.</param>
+        /// <returns>The directory or an empty list for callers without an active tenant account.</returns>
         public IReadOnlyList<IssueParticipant> GetOrganizationMembers(Guid? callerId)
         {
-            var me = callerId ?? Caller;
-            var caller = me == Guid.Empty ? null : CoreHub.IdentityManager.GetIdentity(me);
-
-            // no tenant, no organization: an operator-side account has no colleagues in the
-            // portal's sense, and an unknown caller is not told who works where
-            if (caller?.TenantId is not Guid tenantId)
+            if (Viewer.Resolve(callerId).TenantId is not Guid tenantId)
             {
                 return [];
             }
@@ -178,7 +177,12 @@ namespace KleeneStar.Portal.WebManager
             return GetIssues(scope, null);
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Lists the issues visible to the caller in the selected scope.
+        /// </summary>
+        /// <param name="scope">The issue list to return.</param>
+        /// <param name="callerId">The caller or <see langword="null"/> for the current identity.</param>
+        /// <returns>The visible issues ordered by their most recent update.</returns>
         public IReadOnlyList<IIssue> GetIssues(IssueScope scope, Guid? callerId)
         {
             var viewer = Viewer.Resolve(callerId);
@@ -194,6 +198,9 @@ namespace KleeneStar.Portal.WebManager
             {
                 return [];
             }
+
+            // operator grants and clearance evaluated by the core for the explicit caller
+            using var acting = callerId.HasValue ? CoreHub.SessionManager.BeginIdentity(viewer.Id) : null;
 
             var classes = GetPortalClasses();
             var requestTypes = classes.ToDictionary(cls => cls.Id, BuildRequestType);
@@ -672,7 +679,11 @@ namespace KleeneStar.Portal.WebManager
             return GetWorkspaces(null);
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Lists the active concrete workspaces serving the caller or readable by the operator.
+        /// </summary>
+        /// <param name="callerId">The caller or <see langword="null"/> for the current identity.</param>
+        /// <returns>The visible workspaces ordered by name.</returns>
         public IReadOnlyList<Workspace> GetWorkspaces(Guid? callerId)
         {
             var viewer = Viewer.Resolve(callerId);
@@ -681,6 +692,9 @@ namespace KleeneStar.Portal.WebManager
             {
                 return [];
             }
+
+            // operator grants and clearance evaluated by the core for the explicit caller
+            using var acting = callerId.HasValue ? CoreHub.SessionManager.BeginIdentity(viewer.Id) : null;
 
             // an abstract workspace holds no requests: it is a base for other workspaces
             var workspaces = ReadWorkspaces()
