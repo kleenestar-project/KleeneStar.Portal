@@ -1,6 +1,9 @@
+using KleeneStar.Core.WebQuickfilter;
 using System.Collections.Generic;
+using System.Linq;
 using WebExpress.WebApp.WebRestApi;
 using WebExpress.WebCore.WebMessage;
+using WebExpress.WebIndex.Wql;
 
 // The entity type Object collides with System.Object; alias it so the
 // prompt type argument reads naturally.
@@ -21,6 +24,23 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
         /// </summary>
         protected IssueWqlBase()
         {
+        }
+
+        /// <summary>
+        /// Creates the parser the prompt reads with: the framework's without the fields of
+        /// the classes, whose names belong to the service team, not to the customers.
+        /// </summary>
+        /// <returns>The parser.</returns>
+        protected override WqlParser<ObjectEntity> CreateWqlParser()
+        {
+            var parser = base.CreateWqlParser();
+
+            foreach (var attribute in parser.RegisteredAttributes.Where(ObjectFieldAttributes.IsField).ToList())
+            {
+                parser.RemoveAttribute(attribute.Name);
+            }
+
+            return parser;
         }
 
         /// <summary>
