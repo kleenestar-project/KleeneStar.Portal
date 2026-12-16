@@ -1546,13 +1546,13 @@ namespace KleeneStar.Portal.Test.WebManager
         }
 
         /// <summary>
-        /// Field CRUD: add a field, list it, update it, clone it, then soft-delete
+        /// Field CRUD: add a field, list it, update it, copy it, then soft-delete
         /// it via the deprecated flag.
         /// </summary>
         [Fact]
-        public void Field_AddListUpdateCloneDelete_RoundTrip()
+        public void Field_AddListUpdateCopyDelete_RoundTrip()
         {
-            var manager = Seed(nameof(Field_AddListUpdateCloneDelete_RoundTrip));
+            var manager = Seed(nameof(Field_AddListUpdateCopyDelete_RoundTrip));
             using var acting = ActAs(ActingIdentityId);
 
             var initial = manager.GetFields(IncidentClassId);
@@ -1575,9 +1575,9 @@ namespace KleeneStar.Portal.Test.WebManager
             Assert.False(updated.Required);
             Assert.True(updated.Unique);
 
-            var clone = manager.CloneField(created.Id);
-            Assert.NotNull(clone);
-            Assert.Equal("E-mail (copy)", clone!.Name);
+            var copy = manager.CopyField(created.Id);
+            Assert.NotNull(copy);
+            Assert.Equal("E-mail (copy)", copy!.Name);
 
             var removed = manager.DeleteField(created.Id);
             Assert.True(removed);

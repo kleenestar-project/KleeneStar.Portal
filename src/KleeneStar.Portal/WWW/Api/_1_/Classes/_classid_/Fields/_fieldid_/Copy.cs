@@ -9,30 +9,30 @@ using WebExpress.WebCore.WebRestApi;
 namespace KleeneStar.Portal.WWW.Api._1_.Classes._classid_.Fields._fieldid_
 {
     /// <summary>
-    /// REST endpoint cloning a field with a unique new name. The source field
-    /// stays active; the clone is created in the same class and starts active
+    /// REST endpoint copying a field with a unique new name. The source field
+    /// stays active; the copy is created in the same class and starts active
     /// as well.
     /// </summary>
-    [Title("kleenestar.portal:api.admin.field.clone.title")]
+    [Title("kleenestar.portal:api.admin.field.copy.title")]
     [Cache]
-    public sealed class Clone : IRestApi
+    public sealed class Copy : IRestApi
     {
         private static IPortalManager _portalManager => PortalHub.PortalManager;
 
         /// <summary>
         /// Initializes a new instance of the class.
         /// </summary>
-        public Clone()
+        public Copy()
         {
         }
 
         /// <summary>
-        /// Handles <c>POST /api/1/portal/classes/{classid}/fields/{fieldid}/clone</c>.
+        /// Handles <c>POST /api/1/portal/classes/{classid}/fields/{fieldid}/copy</c>.
         /// </summary>
         /// <param name="request">The incoming request.</param>
-        /// <returns>201 Created with the clone, or 404 when the source is unknown.</returns>
+        /// <returns>201 Created with the copy, or 404 when the source is unknown.</returns>
         [Method(RequestMethod.POST)]
-        public IResponse CloneField(IRequest request)
+        public IResponse CopyField(IRequest request)
         {
             var fieldIdParameter = request?.GetParameter<FieldIdParameter>();
             if (fieldIdParameter is null || !Guid.TryParse(fieldIdParameter.Value, out var fieldId))
@@ -45,16 +45,16 @@ namespace KleeneStar.Portal.WWW.Api._1_.Classes._classid_.Fields._fieldid_
                 return PortalAdminApi.Forbidden();
             }
 
-            var clone = _portalManager.CloneField(fieldId);
-            if (clone is null)
+            var copy = _portalManager.CopyField(fieldId);
+            if (copy is null)
             {
                 return PortalAdminApi.NotFound();
             }
 
             return global::KleeneStar.Portal.WWW.Api._1_.PortalApi.Created(new
             {
-                id = clone.Id,
-                name = clone.Name
+                id = copy.Id,
+                name = copy.Name
             });
         }
     }

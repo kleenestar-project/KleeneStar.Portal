@@ -878,7 +878,7 @@ namespace KleeneStar.Portal.WebManager
         }
 
         /// <inheritdoc/>
-        public Field CloneField(Guid fieldId)
+        public Field CopyField(Guid fieldId)
         {
             var source = CoreHub.FieldManager.GetField(fieldId);
             if (source is null)

@@ -11,7 +11,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Classes._classid_.Fields._fieldid_
     /// <summary>
     /// REST endpoint over a single field of the portal administration. The URL is
     /// <c>/api/1/classes/{classid}/fields/{fieldid}</c> below the portal application; it binds
-    /// the <c>{fieldid}</c> segment for the clone, delete and update endpoints beside it.
+    /// the <c>{fieldid}</c> segment for the copy, delete and update endpoints beside it.
     /// </summary>
     [Title("kleenestar.portal:api.admin.field.title")]
     [FieldIdSegment]

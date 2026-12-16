@@ -216,7 +216,7 @@ admin.class.workspace=SECTIONS
 
 # Administration — fields
 admin.fields.action.add=Add field
-admin.fields.action.clone=Duplicate
+admin.fields.action.copy=Copy
 admin.fields.action.delete-confirm=Really delete "{0}"?
 admin.fields.action.save=Save
 admin.fields.column.actions=Actions
@@ -252,7 +252,7 @@ admin.statuses.headline=Statuses
 # Administration — REST API endpoint titles
 api.admin.class.portalvisible.title=Portal visibility of the class
 api.admin.classes.title=Classes (administration)
-api.admin.field.clone.title=Duplicate field
+api.admin.field.copy.title=Copy field
 api.admin.field.create.title=Create field
 api.admin.field.delete.title=Delete field
 api.admin.field.update.title=Update field
