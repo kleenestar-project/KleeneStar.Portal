@@ -257,12 +257,12 @@ namespace KleeneStar.Portal.WebManager
 
         /// <summary>
         /// Creates a copy of the field with a new unique name (suffix
-        /// <c>" (copy)"</c> when the original name is still available). The clone
+        /// <c>" (copy)"</c> when the original name is still available). The copy
         /// starts active.
         /// </summary>
         /// <param name="fieldId">The source field id.</param>
-        /// <returns>The cloned field, or <see langword="null"/> when the source is unknown.</returns>
-        Field CloneField(Guid fieldId);
+        /// <returns>The copied field, or <see langword="null"/> when the source is unknown.</returns>
+        Field CopyField(Guid fieldId);
 
         /// <summary>
         /// Marks a field as deprecated (soft delete). Deprecated fields are hidden

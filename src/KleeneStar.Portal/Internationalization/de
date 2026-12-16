@@ -216,7 +216,7 @@ admin.class.workspace=BEREICHE
 
 # Administration — fields
 admin.fields.action.add=Feld hinzufügen
-admin.fields.action.clone=Duplizieren
+admin.fields.action.copy=Kopieren
 admin.fields.action.delete-confirm="{0}" wirklich löschen?
 admin.fields.action.save=Speichern
 admin.fields.column.actions=Aktionen
@@ -252,7 +252,7 @@ admin.statuses.headline=Status
 # Administration — REST API endpoint titles
 api.admin.class.portalvisible.title=Portal-Sichtbarkeit der Klasse
 api.admin.classes.title=Klassen (Verwaltung)
-api.admin.field.clone.title=Feld duplizieren
+api.admin.field.copy.title=Feld kopieren
 api.admin.field.create.title=Feld anlegen
 api.admin.field.delete.title=Feld löschen
 api.admin.field.update.title=Feld ändern

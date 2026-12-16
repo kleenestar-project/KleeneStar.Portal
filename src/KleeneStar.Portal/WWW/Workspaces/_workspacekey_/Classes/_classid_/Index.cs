@@ -10,6 +10,7 @@ using WebExpress.WebApp.WebPage;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebPage;
 using WebExpress.WebUI.WebControl;
+using WebExpress.WebUI.WebIcon;
 
 namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_
 {
@@ -111,6 +112,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_
 
             var toggleForm = new ControlModalForm("portal-class-portalvisible-form")
             {
+                Icon = _ => new IconEye(),
                 Uri = _ => portalVisibleRestUri,
                 Method = _ => WebExpress.WebCore.WebMessage.RequestMethod.POST
             };

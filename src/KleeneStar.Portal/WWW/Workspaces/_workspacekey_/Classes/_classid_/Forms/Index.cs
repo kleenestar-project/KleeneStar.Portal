@@ -10,6 +10,7 @@ using WebExpress.WebApp.WebPage;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebPage;
 using WebExpress.WebUI.WebControl;
+using WebExpress.WebUI.WebIcon;
 
 namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Forms
 {
@@ -104,6 +105,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Form
 
                 var toggleForm = new ControlModalForm($"portal-form-portaltemplate-form-{capturedId}")
                 {
+                    Icon = _ => new IconClipboardList(),
                     Uri = _ => toggleUri,
                     Method = _ => WebExpress.WebCore.WebMessage.RequestMethod.POST
                 };
