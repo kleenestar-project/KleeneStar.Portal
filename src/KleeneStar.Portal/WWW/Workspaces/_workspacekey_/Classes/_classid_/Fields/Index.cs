@@ -11,12 +11,13 @@ using WebExpress.WebCore.Internationalization;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebPage;
 using WebExpress.WebUI.WebControl;
+using WebExpress.WebUI.WebIcon;
 
 namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fields
 {
     /// <summary>
     /// Fields tab — lists the active fields of a class as a table with edit /
-    /// clone / delete actions. The <c>{workspacekey}</c> and <c>{classid}</c>
+    /// copy / delete actions. The <c>{workspacekey}</c> and <c>{classid}</c>
     /// URL segments are bound by their respective segment attributes; the
     /// fragment <see cref="FieldAddButtonFragment"/> renders the "Add field"
     /// action.
@@ -112,6 +113,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fiel
                 ?.BindParameters(new ClassIdParameter(classId.ToString()));
             var addForm = new ControlModalForm("portal-field-add-form")
             {
+                Icon = _ => new IconPlus(),
                 Uri = _ => createUri,
                 Method = _ => WebExpress.WebCore.WebMessage.RequestMethod.POST
             };
@@ -156,14 +158,14 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fiel
                 var capturedName = field.Name;
                 var capturedDescription = ProseText.ToPlainText(field.Description) ?? string.Empty;
 
-                // row actions: edit (PUT), clone (POST), delete (DELETE)
+                // row actions: edit (PUT), copy (POST), delete (DELETE)
                 var updateUri = PortalHub
                     .GetUri<global::KleeneStar.Portal.WWW.Api._1_.Classes._classid_.Fields._fieldid_.Update>()
                     ?.BindParameters(classIdParam)
                     ?.BindParameters(new FieldIdParameter(capturedId.ToString()));
 
-                var cloneUri = PortalHub
-                    .GetUri<global::KleeneStar.Portal.WWW.Api._1_.Classes._classid_.Fields._fieldid_.Clone>()
+                var copyUri = PortalHub
+                    .GetUri<global::KleeneStar.Portal.WWW.Api._1_.Classes._classid_.Fields._fieldid_.Copy>()
                     ?.BindParameters(classIdParam)
                     ?.BindParameters(new FieldIdParameter(capturedId.ToString()));
 
@@ -174,6 +176,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fiel
 
                 var editForm = new ControlModalForm($"portal-field-edit-form-{capturedId}")
                 {
+                    Icon = _ => new IconPen(),
                     Uri = _ => updateUri,
                     Method = _ => WebExpress.WebCore.WebMessage.RequestMethod.PUT
                 };
@@ -188,15 +191,17 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fiel
                 });
                 editForm.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => "kleenestar.portal:admin.fields.action.save" });
 
-                var cloneForm = new ControlModalForm($"portal-field-clone-form-{capturedId}")
+                var copyForm = new ControlModalForm($"portal-field-copy-form-{capturedId}")
                 {
-                    Uri = _ => cloneUri,
+                    Icon = _ => new IconCopy(),
+                    Uri = _ => copyUri,
                     Method = _ => WebExpress.WebCore.WebMessage.RequestMethod.POST
                 };
-                cloneForm.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => "kleenestar.portal:admin.fields.action.clone" });
+                copyForm.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => "kleenestar.portal:admin.fields.action.copy" });
 
                 var deleteForm = new ControlModalFormConfirmDelete($"portal-field-delete-form-{capturedId}")
                 {
+                    Icon = _ => new IconTrash(),
                     Uri = _ => deleteUri,
                     Method = _ => WebExpress.WebCore.WebMessage.RequestMethod.DELETE
                 };
@@ -212,7 +217,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fiel
                 descriptionCell.Add(new IControl[] { descriptionText });
 
                 var actionsCell = new ControlTableCellPanel();
-                actionsCell.Add(new IControl[] { editForm, cloneForm, deleteForm });
+                actionsCell.Add(new IControl[] { editForm, copyForm, deleteForm });
 
                 table = table.AddRow
                 (

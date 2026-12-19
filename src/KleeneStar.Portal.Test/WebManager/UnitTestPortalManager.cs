@@ -1,4 +1,5 @@
 using KleeneStar.Core;
+using KleeneStar.Core.WebPermission;
 using KleeneStar.Model.Entities;
 using KleeneStar.Portal.WebDomain;
 using KleeneStar.Portal.WebManager;
@@ -450,6 +451,140 @@ namespace KleeneStar.Portal.Test.WebManager
 
             mine = manager.GetIssues(IssueScope.Mine);
             Assert.Equal(2, mine.Count);
+        }
+
+        /// <summary>
+        /// Verifies that an operator loses a watched issue when its security level excludes them.
+        /// </summary>
+        [Fact]
+        public void GetIssues_ExplicitOperatorRequiresClearanceForWatchedIssues()
+        {
+            // arrange
+            const string database = nameof(GetIssues_ExplicitOperatorRequiresClearanceForWatchedIssues);
+            var manager = Seed(database);
+            using (ActAs(TenantlessIdentityId))
+            {
+                Assert.NotNull(manager.Watch("SD-1"));
+                Assert.NotNull(manager.Watch("SD-2"));
+            }
+
+            using (var db = PortalHubFixture.CreateDbContext(database))
+            {
+                var level = new SecurityLevel { ClassId = IncidentClassId, Name = "Restricted" };
+                var signedIn = new SecurityLevel
+                {
+                    ClassId = IncidentClassId,
+                    Name = "Signed in",
+                    PermittedGroupIds = [Group.AuthenticatedId]
+                };
+                db.SecurityLevels.AddRange(level, signedIn);
+                db.Objects.Single(x => x.Id == MineObjectId).SecurityLevelId = level.Id;
+                db.Objects.Single(x => x.Id == ForeignObjectId).SecurityLevelId = signedIn.Id;
+                db.SaveChanges();
+            }
+
+            // act
+            var watched = manager.GetIssues(IssueScope.Mine, TenantlessIdentityId);
+
+            // validation
+            Assert.Equal("SD-2", Assert.Single(watched).Key);
+            Assert.False(CoreHub.SessionManager.HasCaller);
+        }
+
+        /// <summary>
+        /// Verifies that the workspace list applies the explicit operator's grants during a system call.
+        /// </summary>
+        [Fact]
+        public void GetWorkspaces_ExplicitOperatorRequiresWorkspaceRead()
+        {
+            // arrange
+            const string database = nameof(GetWorkspaces_ExplicitOperatorRequiresWorkspaceRead);
+            var manager = Seed(database);
+            using (ActAs(TenantlessIdentityId))
+            {
+                Assert.NotNull(manager.Watch("SD-1"));
+            }
+
+            using (var db = PortalHubFixture.CreateDbContext(database))
+            {
+                var group = new Group { Name = "Desk members" };
+                db.Groups.Add(group);
+                db.PermissionAssignments.Add(new PermissionAssignment
+                {
+                    Scope = PermissionScope.Workspace,
+                    ScopeId = WorkspaceId.ToString(),
+                    GroupId = group.Id,
+                    Policy = "workspace_view_policy",
+                    Created = DateTime.UtcNow
+                });
+                db.SaveChanges();
+            }
+
+            // act
+            var visible = manager.GetWorkspaces(TenantlessIdentityId);
+            var watched = manager.GetIssues(IssueScope.Mine, TenantlessIdentityId);
+
+            // validation
+            Assert.Empty(watched);
+            Assert.Equal(GlobexWorkspaceId, Assert.Single(visible).Id);
+            Assert.False(CoreHub.SessionManager.HasCaller);
+            Assert.Equal(2, manager.GetWorkspaces().Count);
+        }
+
+        /// <summary>
+        /// Verifies that a disabled account cannot list colleagues through either caller overload.
+        /// </summary>
+        [Fact]
+        public void GetOrganizationMembers_RefusesDisabledCaller()
+        {
+            // arrange
+            const string database = nameof(GetOrganizationMembers_RefusesDisabledCaller);
+            var manager = Seed(database);
+            using (var db = PortalHubFixture.CreateDbContext(database))
+            {
+                db.Identities.Single(x => x.Id == MemberIdentityId).State = IdentityState.Disabled;
+                db.SaveChanges();
+            }
+            using var acting = ActAs(MemberIdentityId);
+
+            // act
+            var current = manager.GetOrganizationMembers();
+            var specified = manager.GetOrganizationMembers(MemberIdentityId);
+
+            // validation
+            Assert.Empty(current);
+            Assert.Empty(specified);
+        }
+
+        /// <summary>
+        /// Verifies that watching a restricted issue does not preserve access after revocation.
+        /// </summary>
+        [Fact]
+        public void UnshareIssue_RevokesAccessForWatchingParticipant()
+        {
+            // arrange
+            var manager = Seed(nameof(UnshareIssue_RevokesAccessForWatchingParticipant));
+            using (ActAs(ActingIdentityId))
+            {
+                manager.SetRestricted("SD-1", true);
+                manager.ShareIssue("SD-1", [MemberIdentityId.ToString()]);
+            }
+
+            using var participant = ActAs(MemberIdentityId);
+            Assert.NotNull(manager.Watch("SD-1"));
+            Assert.Contains(manager.GetIssues(IssueScope.Mine), issue => issue.Key == "SD-1");
+
+            // act
+            using (ActAs(ActingIdentityId))
+            {
+                manager.UnshareIssue("SD-1", MemberIdentityId.ToString());
+            }
+
+            // validation
+            Assert.Null(manager.GetIssue("SD-1"));
+            Assert.DoesNotContain(manager.GetIssues(IssueScope.Mine), issue => issue.Key == "SD-1");
+            Assert.DoesNotContain(manager.GetIssues(IssueScope.Organization), issue => issue.Key == "SD-1");
+            Assert.Null(manager.AddComment("SD-1", "Update", "public"));
         }
 
         /// <summary>
@@ -1411,13 +1546,13 @@ namespace KleeneStar.Portal.Test.WebManager
         }
 
         /// <summary>
-        /// Field CRUD: add a field, list it, update it, clone it, then soft-delete
+        /// Field CRUD: add a field, list it, update it, copy it, then soft-delete
         /// it via the deprecated flag.
         /// </summary>
         [Fact]
-        public void Field_AddListUpdateCloneDelete_RoundTrip()
+        public void Field_AddListUpdateCopyDelete_RoundTrip()
         {
-            var manager = Seed(nameof(Field_AddListUpdateCloneDelete_RoundTrip));
+            var manager = Seed(nameof(Field_AddListUpdateCopyDelete_RoundTrip));
             using var acting = ActAs(ActingIdentityId);
 
             var initial = manager.GetFields(IncidentClassId);
@@ -1440,9 +1575,9 @@ namespace KleeneStar.Portal.Test.WebManager
             Assert.False(updated.Required);
             Assert.True(updated.Unique);
 
-            var clone = manager.CloneField(created.Id);
-            Assert.NotNull(clone);
-            Assert.Equal("E-mail (copy)", clone!.Name);
+            var copy = manager.CopyField(created.Id);
+            Assert.NotNull(copy);
+            Assert.Equal("E-mail (copy)", copy!.Name);
 
             var removed = manager.DeleteField(created.Id);
             Assert.True(removed);

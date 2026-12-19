@@ -539,6 +539,8 @@ The event payload includes:
 |`ServiceTeam`  |An operator-side account (no tenant) the operator side lets read the object (grants and clearance).|Read, comment (internal notes too), watch, restrict when it may update the object.
 |`None`         |Everybody else.                                                                         |Nothing — the issue is answered as *not found*, so a guessed key discloses nothing.
 
+- **Explicit callers** use their own workspace grants and security clearance when listing workspaces and issues, including calls made by background services. The previous caller is restored after the list is built. Only active accounts with a tenant can list members of their organization.
+- **Watching an issue** adds it to *My Issues* only while the viewer can read it. Revoking a share removes access to a restricted issue even when the former participant still watches it.
 - **The organization is the requester's tenant**, not every tenant the workspace serves: a service desk serving two customers does not show one customer's requests to the other (it used to — the organization scope listed every issue of every workspace shared with the caller's tenant).
 - **Request types** are offered for the workspaces serving the caller's tenant (every one to an operator-side account); a customer cannot file into another service desk, not even by a hand-made request.
 - **Restricting an issue to its participants** (`Object.PortalRestricted`) takes it out of the organization scope — for a request about a person. The requester chooses it when submitting (*Visible to: my organization / only me and the people I share it with*) and changes it later on `/issues/{key}/visibility`; the change is recorded in the object's history.

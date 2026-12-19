@@ -10,6 +10,7 @@ using WebExpress.WebCore.Internationalization;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebPage;
 using WebExpress.WebUI.WebControl;
+using WebExpress.WebUI.WebIcon;
 
 namespace KleeneStar.Portal.WWW.Issues._issuekey_.Share
 {
@@ -94,6 +95,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Share
             // the share form posts to the JSON REST endpoint of the portal.
             var form = new ControlModalForm("portal-share-form")
             {
+                Icon = _ => new IconShare(),
                 Uri = _ => PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Share>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))
             };
 

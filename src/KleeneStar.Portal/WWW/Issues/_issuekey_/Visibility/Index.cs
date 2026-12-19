@@ -7,6 +7,7 @@ using WebExpress.WebApp.WebPage;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebPage;
 using WebExpress.WebUI.WebControl;
+using WebExpress.WebUI.WebIcon;
 
 namespace KleeneStar.Portal.WWW.Issues._issuekey_.Visibility
 {
@@ -89,6 +90,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Visibility
 
             var form = new ControlModalForm("portal-visibility-form")
             {
+                Icon = _ => new IconEye(),
                 Uri = _ => PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Restrict>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))
             };
 
