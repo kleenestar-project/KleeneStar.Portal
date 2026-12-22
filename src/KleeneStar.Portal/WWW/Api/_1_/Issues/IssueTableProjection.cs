@@ -1,3 +1,4 @@
+using KleeneStar.Core.WebRestApi;
 using KleeneStar.Portal.WebDomain;
 using KleeneStar.Portal.WebManager;
 using KleeneStar.Portal.WebParameter;
@@ -104,7 +105,8 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
             {
                 Id = "key",
                 Label = I18N.Translate(request, "kleenestar.portal:table.key"),
-                Visible = true
+                Visible = true,
+                Template = new RestApiTableColumnTemplateCode()
             };
 
             yield return new RestApiTableColumn()
@@ -118,21 +120,24 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
             {
                 Id = "status",
                 Label = I18N.Translate(request, "kleenestar.portal:table.status"),
-                Visible = true
+                Visible = true,
+                Template = TableTemplates.Values<PortalIssueState>(request, PortalFormatter.StateKey, PortalFormatter.StateColor)
             };
 
             yield return new RestApiTableColumn()
             {
                 Id = "priority",
                 Label = I18N.Translate(request, "kleenestar.portal:table.priority"),
-                Visible = true
+                Visible = true,
+                Template = TableTemplates.Names()
             };
 
             yield return new RestApiTableColumn()
             {
                 Id = "updated",
                 Label = I18N.Translate(request, "kleenestar.portal:table.updated"),
-                Visible = true
+                Visible = true,
+                Template = TableTemplates.Moments(request, relative: true)
             };
         }
 
@@ -145,9 +150,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
         /// <returns>The table row.</returns>
         private static RestApiTableRow BuildRow(IIssue issue, IRequest request)
         {
-            string Translate(string key) => I18N.Translate(request, key);
-
-            var uri = PortalHub.GetUri<global::KleeneStar.Portal.WWW.Issues._issuekey_.Index>()?
+var uri = PortalHub.GetUri<global::KleeneStar.Portal.WWW.Issues._issuekey_.Index>()?
                 .BindParameters(new IssueKeyParameter(issue.Key));
 
             return new RestApiTableRow()
@@ -157,9 +160,9 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
                 [
                     new RestApiTableCell() { Content = issue.Key },
                     new RestApiTableCell() { Content = issue.Title },
-                    new RestApiTableCell() { Content = PortalFormatter.FormatPortalState(issue.PortalState, Translate) },
+                    new RestApiTableCell() { Content = issue.PortalState.ToString() },
                     new RestApiTableCell() { Content = issue.Priority },
-                    new RestApiTableCell() { Content = PortalFormatter.FormatRelative(issue.Updated, Translate) }
+                    new RestApiTableCell() { Content = TableTemplates.Moment(issue.Updated) }
                 ],
                 Uri = uri?.ToString()
             };

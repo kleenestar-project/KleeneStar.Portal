@@ -1,3 +1,6 @@
+using System.Linq;
+using WebExpress.WebCore.WebMessage;
+using KleeneStar.Core.WebRestApi;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -20,14 +23,38 @@ namespace KleeneStar.Portal.WebDomain
         /// <param name="state">The portal state.</param>
         /// <param name="translate">The translation function.</param>
         /// <returns>The display label.</returns>
-        public static string FormatPortalState(PortalIssueState state, Func<string, string> translate) => state switch
+        public static string FormatPortalState(PortalIssueState state, Func<string, string> translate)
         {
-            PortalIssueState.Open => translate("kleenestar.portal:state.open"),
-            PortalIssueState.InProgress => translate("kleenestar.portal:state.in-progress"),
-            PortalIssueState.WaitingOnRequester => translate("kleenestar.portal:state.waiting"),
-            PortalIssueState.Resolved => translate("kleenestar.portal:state.resolved"),
-            PortalIssueState.Closed => translate("kleenestar.portal:state.closed"),
-            _ => state.ToString()
+            return StateKey(state) is { } key ? translate(key) : state.ToString();
+        }
+
+        /// <summary>
+        /// Returns the i18n key of a state.
+        /// </summary>
+        /// <param name="state">The state.</param>
+        /// <returns>The key, or <see langword="null"/>.</returns>
+        public static string StateKey(PortalIssueState state) => state switch
+        {
+            PortalIssueState.Open => "kleenestar.portal:state.open",
+            PortalIssueState.InProgress => "kleenestar.portal:state.in-progress",
+            PortalIssueState.WaitingOnRequester => "kleenestar.portal:state.waiting",
+            PortalIssueState.Resolved => "kleenestar.portal:state.resolved",
+            PortalIssueState.Closed => "kleenestar.portal:state.closed",
+            _ => null
+        };
+
+        /// <summary>
+        /// Returns the color a state is shown in.
+        /// </summary>
+        /// <param name="state">The state.</param>
+        /// <returns>The name of the color.</returns>
+        public static string StateColor(PortalIssueState state) => state switch
+        {
+            PortalIssueState.Open => "primary",
+            PortalIssueState.InProgress => "info",
+            PortalIssueState.WaitingOnRequester => "warning",
+            PortalIssueState.Resolved => "success",
+            _ => "secondary"
         };
 
         /// <summary>
@@ -64,26 +91,32 @@ namespace KleeneStar.Portal.WebDomain
         /// </summary>
         /// <param name="issues">The issues to render.</param>
         /// <param name="translate">The translation function.</param>
+        /// <param name="request">The request, for the time zone and the date format of the reader.</param>
         /// <returns>The populated table control.</returns>
-        public static IControlTable BuildIssueTable(IEnumerable<IIssue> issues, Func<string, string> translate)
+        public static IControlTable BuildIssueTable(IEnumerable<IIssue> issues, Func<string, string> translate, IRequest request)
         {
             var table = new ControlTable()
             {
                 Striped = _ => TypeStripedTable.Row
-            }
-                .AddColumn(translate("kleenestar.portal:table.key"))
-                .AddColumn(translate("kleenestar.portal:table.title"))
-                .AddColumn(translate("kleenestar.portal:table.status"))
-                .AddColumn(translate("kleenestar.portal:table.priority"))
-                .AddColumn(translate("kleenestar.portal:table.updated"));
+            }.AddColumns
+            (
+                TableTemplates.PageColumn(translate("kleenestar.portal:table.key"), new ControlTableTemplateCode()),
+                TableTemplates.PageColumn(translate("kleenestar.portal:table.title")),
+                TableTemplates.PageColumn(translate("kleenestar.portal:table.status"), new ControlTableTemplateChip
+                {
+                    Items = _ => [.. Enum.GetValues<PortalIssueState>().Select(x => new ControlTableTemplateChipItem(x.ToString(), StateKey(x), StateColor(x)))]
+                }),
+                TableTemplates.PageColumn(translate("kleenestar.portal:table.priority"), new ControlTableTemplateChip { Color = _ => "secondary" }),
+                TableTemplates.PageColumn(translate("kleenestar.portal:table.updated"), TableTemplates.PageMoments(request, relative: true))
+            );
 
             foreach (var issue in issues)
             {
                 var capturedKey = issue.Key;
                 var capturedTitle = issue.Title;
-                var capturedState = FormatPortalState(issue.PortalState, translate);
+                var capturedState = issue.PortalState.ToString();
                 var capturedPriority = issue.Priority;
-                var capturedUpdated = FormatRelative(issue.Updated, translate);
+                var capturedUpdated = TableTemplates.Moment(issue.Updated);
 
                 table = table.AddRow
                 (

@@ -1,3 +1,4 @@
+using KleeneStar.Core.WebControl;
 using KleeneStar.Core;
 using KleeneStar.Core.WebManager;
 using KleeneStar.Core.WebParameter;
@@ -1816,7 +1817,7 @@ namespace KleeneStar.Portal.WebManager
                 Role = isRequester ? "Requester" : "Service Team",
                 Visibility = comment.Visibility.Token(),
                 Timestamp = comment.Created,
-                Text = comment.Content
+                Text = ProseText.ToPlainText(comment.Content)
             };
         }
 

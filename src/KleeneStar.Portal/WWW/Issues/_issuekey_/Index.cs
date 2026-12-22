@@ -1,3 +1,4 @@
+using KleeneStar.Core.WebControl;
 using KleeneStar.Model.Entities;
 using KleeneStar.Portal.WebAttribute;
 using KleeneStar.Portal.WebDomain;
@@ -190,7 +191,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
             // is handed to the framework's reading view rather than printed as text
             visualTree.Content.MainPanel.AddPrimary(new ControlContent()
             {
-                Content = _ => issue.Description,
+                Content = _ => ProseText.ToDocument(issue.Description),
                 Format = _ => TypeFormatContent.RichText,
                 Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.None, PropertySpacing.Space.None, PropertySpacing.Space.Three, PropertySpacing.Space.None)
             });
