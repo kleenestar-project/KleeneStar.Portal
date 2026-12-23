@@ -135,9 +135,10 @@ namespace KleeneStar.Portal.WWW.Types._requesttypekey_.New
                 Required = _ => false
             });
 
-            var urgency = new ControlFormItemInputCombo("priority")
+            var urgency = new PresetInputSelection("priority", "P1")
             {
-                Label = _ => UrgencyLabelResource
+                Label = _ => UrgencyLabelResource,
+                StickySelection = _ => true
             };
             // the label is resolved and formatted here rather than composed from the key:
             // appending the level to the key produced a string no resource matched, so the
@@ -146,25 +147,26 @@ namespace KleeneStar.Portal.WWW.Types._requesttypekey_.New
 
             urgency.Add
             (
-                new ControlFormItemInputComboItem() { Value = _ => "P1", Text = _ => Priority(1) },
-                new ControlFormItemInputComboItem() { Value = _ => "P2", Text = _ => Priority(2) },
-                new ControlFormItemInputComboItem() { Value = _ => "P3", Text = _ => Priority(3) },
-                new ControlFormItemInputComboItem() { Value = _ => "P4", Text = _ => Priority(4) }
+                new ControlFormItemInputSelectionItem("P1") { Text = _ => Priority(1) },
+                new ControlFormItemInputSelectionItem("P2") { Text = _ => Priority(2) },
+                new ControlFormItemInputSelectionItem("P3") { Text = _ => Priority(3) },
+                new ControlFormItemInputSelectionItem("P4") { Text = _ => Priority(4) }
             );
             form.Add(urgency);
 
             // a request about a person - a dismissal, a complaint, a salary question - must not
             // be shown to the whole organization; the requester decides when submitting and
             // can change it later on the visibility page
-            var audience = new ControlFormItemInputCombo("audience")
+            var audience = new PresetInputSelection("audience", "organization")
             {
-                Label = _ => AudienceLabelResource
+                Label = _ => AudienceLabelResource,
+                StickySelection = _ => true
             };
 
             audience.Add
             (
-                new ControlFormItemInputComboItem() { Value = _ => "organization", Text = _ => I18N.Translate(renderContext, AudienceOrganizationResource) },
-                new ControlFormItemInputComboItem() { Value = _ => "participants", Text = _ => I18N.Translate(renderContext, AudienceParticipantsResource) }
+                new ControlFormItemInputSelectionItem("organization") { Text = _ => I18N.Translate(renderContext, AudienceOrganizationResource) },
+                new ControlFormItemInputSelectionItem("participants") { Text = _ => I18N.Translate(renderContext, AudienceParticipantsResource) }
             );
             form.Add(audience);
 
