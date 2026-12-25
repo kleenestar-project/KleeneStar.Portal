@@ -116,8 +116,8 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Accept
                 Uri = _ => PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Accept>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))
             };
 
-            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource });
-            form.AddPrimaryButton(new ControlFormItemButton() { Text = _ => CancelResource });
+            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource, Icon = _ => new IconCheck() });
+            form.AddPrimaryButton(new ControlFormItemButton() { Text = _ => CancelResource, Icon = _ => new IconXmark() });
             visualTree.Content.MainPanel.AddPrimary(form);
         }
     }

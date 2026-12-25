@@ -183,8 +183,8 @@ namespace KleeneStar.Portal.WWW.Types._requesttypekey_.New
                 Value = _ => template?.Key ?? string.Empty
             });
 
-            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource });
-            form.AddPrimaryButton(new ControlFormItemButton() { Text = _ => CancelResource });
+            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource, Icon = _ => new IconPaperPlane() });
+            form.AddPrimaryButton(new ControlFormItemButton() { Text = _ => CancelResource, Icon = _ => new IconXmark() });
 
             visualTree.Content.MainPanel.AddPrimary(form);
         }

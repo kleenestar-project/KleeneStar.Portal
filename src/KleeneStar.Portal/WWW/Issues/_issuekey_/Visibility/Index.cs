@@ -99,8 +99,8 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Visibility
                 Name = _ => "restricted",
                 Value = _ => issue.Restricted ? "false" : "true"
             });
-            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => issue.Restricted ? OpenResource : RestrictResource });
-            form.AddPrimaryButton(new ControlFormItemButton() { Text = _ => CancelResource });
+            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => issue.Restricted ? OpenResource : RestrictResource, Icon = _ => issue.Restricted ? new IconEye() : new IconEyeSlash() });
+            form.AddPrimaryButton(new ControlFormItemButton() { Text = _ => CancelResource, Icon = _ => new IconXmark() });
             visualTree.Content.MainPanel.AddPrimary(form);
         }
     }

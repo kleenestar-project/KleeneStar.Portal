@@ -119,6 +119,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_
 
             toggleForm.AddPrimaryButton(new ControlFormItemButtonSubmit()
             {
+                Icon = _ => cls.PortalVisible ? new IconEyeSlash() : new IconEye(),
                 Text = _ => cls.PortalVisible ? PortalVisibleOffResource : PortalVisibleOnResource
             });
             visualTree.Content.MainPanel.AddPrimary(toggleForm);

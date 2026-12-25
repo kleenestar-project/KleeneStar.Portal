@@ -114,8 +114,8 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Share
             }
             form.Add(identities);
 
-            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource });
-            form.AddPrimaryButton(new ControlFormItemButton() { Text = _ => CancelResource });
+            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource, Icon = _ => new IconShareNodes() });
+            form.AddPrimaryButton(new ControlFormItemButton() { Text = _ => CancelResource, Icon = _ => new IconXmark() });
             visualTree.Content.MainPanel.AddPrimary(form);
 
             // the already-shared list

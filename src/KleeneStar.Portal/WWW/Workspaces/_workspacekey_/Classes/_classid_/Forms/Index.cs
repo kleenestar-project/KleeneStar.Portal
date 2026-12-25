@@ -111,6 +111,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Form
                 };
                 toggleForm.AddPrimaryButton(new ControlFormItemButtonSubmit()
                 {
+                    Icon = _ => form.PortalTemplate ? new IconXmark() : new IconCheck(),
                     Text = _ => form.PortalTemplate
                         ? "kleenestar.portal:admin.forms.action.unset-template"
                         : "kleenestar.portal:admin.forms.action.set-template"
