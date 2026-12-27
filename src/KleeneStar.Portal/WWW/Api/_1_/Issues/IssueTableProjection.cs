@@ -1,4 +1,4 @@
-using KleeneStar.Core.WebRestApi;
+﻿using KleeneStar.Core.WebRestApi;
 using KleeneStar.Portal.WebDomain;
 using KleeneStar.Portal.WebManager;
 using KleeneStar.Portal.WebParameter;
@@ -150,8 +150,6 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
         /// <returns>The table row.</returns>
         private static RestApiTableRow BuildRow(IIssue issue, IRequest request)
         {
-var uri = PortalHub.GetUri<global::KleeneStar.Portal.WWW.Issues._issuekey_.Index>()?
-                .BindParameters(new IssueKeyParameter(issue.Key));
 
             return new RestApiTableRow()
             {
@@ -164,7 +162,7 @@ var uri = PortalHub.GetUri<global::KleeneStar.Portal.WWW.Issues._issuekey_.Index
                     new RestApiTableCell() { Content = issue.Priority },
                     new RestApiTableCell() { Content = TableTemplates.Moment(issue.Updated) }
                 ],
-                Uri = uri?.ToString()
+                PrimaryAction = global::KleeneStar.Portal.WebFragment.PortalIssueModalFragment.Open(issue.Key).ToJson()
             };
         }
 

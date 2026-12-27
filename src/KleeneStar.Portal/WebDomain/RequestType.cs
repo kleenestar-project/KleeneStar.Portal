@@ -10,6 +10,9 @@ namespace KleeneStar.Portal.WebDomain
     public sealed class RequestType : IRequestType
     {
         /// <inheritdoc/>
+        public System.Guid ClassId { get; init; }
+
+        /// <inheritdoc/>
         public string Key { get; init; }
 
         /// <inheritdoc/>

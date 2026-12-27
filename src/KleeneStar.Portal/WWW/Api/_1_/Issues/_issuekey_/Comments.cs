@@ -1,3 +1,4 @@
+using KleeneStar.Core.WebRestApi;
 using KleeneStar.Model.Entities;
 using KleeneStar.Portal.WebManager;
 using WebExpress.WebCore.WebAttribute;
@@ -40,6 +41,18 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
         }
 
         /// <summary>
+        /// Handles <c>GET {base}</c>: answers the load of the page's form, which opens on no
+        /// record.
+        /// </summary>
+        /// <param name="request">The incoming request.</param>
+        /// <returns>The empty form.</returns>
+        [Method(RequestMethod.GET)]
+        public IResponse Retrieve(IRequest request)
+        {
+            return JsonApi.EmptyForm();
+        }
+
+        /// <summary>
         /// Handles <c>POST {base}</c>: appends a comment to the addressed issue.
         /// </summary>
         /// <param name="request">The incoming request carrying the JSON body.</param>
@@ -62,7 +75,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
                 return PortalApi.Error($"'visibility' must be '{CommentVisibilityExtensions.PublicToken}' or '{CommentVisibilityExtensions.InternalTeamToken}'.");
             }
 
-            return PortalApi.RunWithConflictMapping(() =>
+            return PortalApi.RunWithConflictMapping(request, () =>
             {
                 var issue = _portalManager.AddComment(
                     PortalApi.GetIssueKey(request),

@@ -1,5 +1,9 @@
+using KleeneStar.Core.WebRestApi;
 using KleeneStar.Portal.WebManager;
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebMessage;
 using WebExpress.WebCore.WebRestApi;
@@ -39,6 +43,18 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
         }
 
         /// <summary>
+        /// Handles <c>GET {base}</c>: answers the load of the page's form, which opens on no
+        /// record.
+        /// </summary>
+        /// <param name="request">The incoming request.</param>
+        /// <returns>The empty form.</returns>
+        [Method(RequestMethod.GET)]
+        public IResponse Retrieve(IRequest request)
+        {
+            return JsonApi.EmptyForm();
+        }
+
+        /// <summary>
         /// Handles <c>POST {base}</c>: adds the supplied identities to the issue's
         /// shared-with list.
         /// </summary>
@@ -51,14 +67,14 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
         public IResponse Create(IRequest request)
         {
             if (!PortalApi.TryReadBody<SharePayload>(request, out var payload)
-                || payload.Identities is not { Count: > 0 })
+                || ParseIdentities(payload.Identities) is not { Count: > 0 } identities)
             {
                 return PortalApi.Error("'identities' must contain at least one identity id.");
             }
 
-            return PortalApi.RunWithConflictMapping(() =>
+            return PortalApi.RunWithConflictMapping(request, () =>
             {
-                var issue = _portalManager.ShareIssue(PortalApi.GetIssueKey(request), payload.Identities);
+                var issue = _portalManager.ShareIssue(PortalApi.GetIssueKey(request), identities);
 
                 return issue is null ? PortalApi.NotFound() : PortalApi.NoContent();
             });
@@ -83,7 +99,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
                 return PortalApi.Error("The 'identity' query parameter is required.");
             }
 
-            return PortalApi.RunWithConflictMapping(() =>
+            return PortalApi.RunWithConflictMapping(request, () =>
             {
                 var issue = _portalManager.UnshareIssue(PortalApi.GetIssueKey(request), identity);
 
@@ -92,12 +108,28 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
         }
 
         /// <summary>
+        /// Reads the identity ids: a JSON array, or the separated string a form's
+        /// multiple selection posts.
+        /// </summary>
+        /// <param name="value">The posted value.</param>
+        /// <returns>The ids.</returns>
+        private static List<string> ParseIdentities(JsonElement value)
+        {
+            return value.ValueKind switch
+            {
+                JsonValueKind.Array => [.. value.EnumerateArray().Select(x => x.ToString())],
+                JsonValueKind.String => [.. (value.GetString() ?? string.Empty).Split([';', ','], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)],
+                _ => []
+            };
+        }
+
+        /// <summary>
         /// The JSON body accepted by <c>POST</c>.
         /// </summary>
         private sealed class SharePayload
         {
             /// <summary>Gets or sets the identity ids to add.</summary>
-            public List<string> Identities { get; set; }
+            public JsonElement Identities { get; set; }
         }
     }
 }

@@ -1,3 +1,4 @@
+using KleeneStar.Portal.WebPage;
 using KleeneStar.Core.WebControl;
 using KleeneStar.Portal.WebIcon;
 using KleeneStar.Portal.WebManager;
@@ -21,7 +22,7 @@ namespace KleeneStar.Portal.WWW.Workspaces
     [Title("kleenestar.portal:admin.workspaces.title")]
     [Scope<IScopePortal>]
     [Cache]
-    public sealed class Index : IPage<VisualTreeWebApp>, IScopePortal
+    public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {
         /// <summary>Resource key for the headline.</summary>
         public const string HeadlineResource = "kleenestar.portal:admin.workspaces.headline";
@@ -57,7 +58,7 @@ namespace KleeneStar.Portal.WWW.Workspaces
         /// </summary>
         /// <param name="renderContext">The context for rendering the page.</param>
         /// <param name="visualTree">The visual tree of the web application.</param>
-        public void Process(IRenderContext renderContext, VisualTreeWebApp visualTree)
+        public void Process(IRenderContext renderContext, VisualTreePortal visualTree)
         {
             global::KleeneStar.Portal.WebPermission.PortalAdminAuthorization.Demand(renderContext.Request);
 

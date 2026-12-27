@@ -1,3 +1,5 @@
+using KleeneStar.Portal.WebPage;
+using KleeneStar.Core.WebPortal;
 using KleeneStar.Core.WebControl;
 using KleeneStar.Portal.WebIcon;
 using KleeneStar.Portal.WebManager;
@@ -24,7 +26,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Visibility
     /// </remarks>
     [WebIcon<IssueIcon>]
     [Scope<IScopePortal>]
-    public sealed class Index : IPage<VisualTreeWebApp>, IScopePortal
+    public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {
         /// <summary>Resource key for the headline.</summary>
         public const string HeadlineResource = "kleenestar.portal:visibility.headline";
@@ -63,13 +65,12 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Visibility
         /// </summary>
         /// <param name="renderContext">The context for rendering the page.</param>
         /// <param name="visualTree">The visual tree of the web application.</param>
-        public void Process(IRenderContext renderContext, VisualTreeWebApp visualTree)
+        public void Process(IRenderContext renderContext, VisualTreePortal visualTree)
         {
             var keyParameter = renderContext.Request.GetParameter<IssueKeyParameter>();
             var issue = _portalManager.GetIssue(keyParameter?.Value);
 
             visualTree.Title = HeadlineResource;
-            visualTree.Content.MainPanel.Headline.Title = HeadlineResource;
 
             if (issue is null)
             {
@@ -81,26 +82,21 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Visibility
                 return;
             }
 
-            visualTree.Content.MainPanel.AddPrimary(new ControlText()
-            {
-                Text = _ => issue.Restricted ? RestrictedResource : OrganizationResource,
-                TextColor = _ => new PropertyColorText(TypeColorText.Secondary),
-                Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.None, PropertySpacing.Space.None, PropertySpacing.Space.Three, PropertySpacing.Space.None)
-            });
+            var form = PortalDataForm.Create
+            (
+                "portal-visibility-form",
+                PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Restrict>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))?.ToString()
+            );
 
-            var form = new ControlModalForm("portal-visibility-form")
-            {
-                Icon = _ => new IconEye(),
-                Uri = _ => PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Restrict>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))
-            };
+            form.Add(new PortalFormTitle(null, HeadlineResource));
 
+            form.Add(new ControlFormItemStaticText() { Text = _ => issue.Restricted ? RestrictedResource : OrganizationResource });
             form.Add(new PresetHiddenInput("portal-visibility-restricted")
             {
                 Name = _ => "restricted",
                 Value = _ => issue.Restricted ? "false" : "true"
             });
             form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => issue.Restricted ? OpenResource : RestrictResource, Icon = _ => issue.Restricted ? new IconEye() : new IconEyeSlash() });
-            form.AddPrimaryButton(new ControlFormItemButton() { Text = _ => CancelResource, Icon = _ => new IconXmark() });
             visualTree.Content.MainPanel.AddPrimary(form);
         }
     }

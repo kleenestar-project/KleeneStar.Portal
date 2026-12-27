@@ -1,5 +1,6 @@
 using KleeneStar.Core.WebAttribute;
 using KleeneStar.Core.WebParameter;
+using KleeneStar.Core.WebRestApi;
 using KleeneStar.Portal.WebManager;
 using System;
 using WebExpress.WebCore.WebAttribute;
@@ -24,6 +25,17 @@ namespace KleeneStar.Portal.WWW.Api._1_.Classes._classid_
         /// </summary>
         public PortalVisible()
         {
+        }
+
+        /// <summary>
+        /// Answers the load of the page's form, which opens on no record.
+        /// </summary>
+        /// <param name="request">The incoming request.</param>
+        /// <returns>The empty form.</returns>
+        [Method(RequestMethod.GET)]
+        public IResponse Retrieve(IRequest request)
+        {
+            return JsonApi.EmptyForm();
         }
 
         /// <summary>

@@ -1,0 +1,315 @@
+/* the comment dock of the operator side (kleenestar.css), which the portal does not load */
+
+/* ========================================================== communication */
+
+/* the conversation is the one part of the view that is a stream rather than a statement, and
+   the comment control frames every entry as its own box. inside the object view the frames
+   come off: a single tint a step away from the work zone marks the entries as a different
+   medium, and the entries are told apart by that tint and the gap between them.
+
+   the rule stays inside the object view - the control keeps its framed look everywhere else it
+   is used, where it does not sit in a stack of flat sections. */
+#object-comments-section .wx-comment,
+#object-comments-section .wx-comment-item {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+}
+
+#object-comments-section .wx-comment-item {
+    padding: 0.35rem 0;
+    background: color-mix(in srgb, var(--wx-tertiary-bg) 55%, transparent);
+    border-radius: 4px;
+}
+
+#object-comments-section .wx-comment-item + .wx-comment-item {
+    margin-top: 0.6rem;
+}
+
+/* a reply belongs to the comment above it, so it hangs off a guide line of its own rather than
+   off a second background */
+#object-comments-section .wx-comment-replies {
+    margin-left: 0.75rem;
+    padding-left: 0.75rem;
+    border-top: 0;
+    border-left: 1px solid var(--wx-border-color);
+    background: transparent;
+}
+
+/* The conversation - the thread and the composer - is docked at the foot of the view rather
+   than following the text. A conversation grows downwards, so on a long object the one thing a
+   reader came to do - read the replies or reply - would sit below everything they have to
+   scroll past first; and a thread in the flow of the page pushed a short document long.
+
+   The dock is pinned to the bottom of the scrolling work zone and given the zone's own
+   background, so the page passes behind it instead of showing through. Its top rule is what
+   tells the reader that the strip is the end of the page rather than a floating panel. Both
+   sections start folded (ObjectCommentDockFragment), so the dock is two header lines until one
+   is opened; an opened thread scrolls inside the dock instead of taking the page with it. */
+.ks-comment-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: var(--wx-body-bg);
+    border-top: 1px solid var(--wx-border-color);
+    padding-top: 0.25rem;
+}
+
+/* a sticky element cannot leave the box of its parent, and on a document the dock is the only
+   child of the secondary section's host - pinned inside a box exactly its own size, an opened
+   thread grew below the fold instead of upwards. dissolving the host makes the whole content
+   column the box the dock is pinned within */
+:has(> .ks-comment-dock) {
+    display: contents;
+}
+
+.ks-comment-dock :is(#object-comments-section, #object-approvals-dock-section) > .wx-section-wrapper > .wx-section-body {
+    max-height: 40vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* -------------------------------------------------- comment composer frame */
+
+/* The comment dock's composer (ObjectCommentDockFragment) starts expanded and stands inside a
+   section that frames it. It is drawn without the framework's card border and without the primary
+   ring of .wx-comment-composer-expanded; its head and foot bars separate it from the page. Scoped
+   to .ks-comment-composer-open, so other composers keep the framework look. */
+.ks-comment-composer-open,
+.ks-comment-composer-open.wx-comment-composer-expanded {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* An object page fills its work zone exactly: every box between the scrolling region and the
+   comment dock or the closing line of labels and likes becomes a growing column, and those two
+   take the free space above them (margin-top: auto). A short text therefore ends with its labels
+   and the dock flush against the bottom edge, a long one scrolls with the dock pinned there. The
+   dock's own host is left out - it is dissolved (display: contents) so the dock can stick.
+   The chain stops at a detail pane: an overview's master-detail loads the object page into
+   its pane, and without the stop every box above that pane - the tab pane of the list
+   included - became a growing flex column. That also beat `.tab-pane:not(.active)` by the
+   id's weight, so a list tab stayed laid out invisibly after switching away from it and
+   pushed the next tab (dashboard, kanban, scrum) a whole screen down. A hidden tab pane is
+   therefore never touched either. Nor is the pane's own body: it is the framework's scroll
+   container (overflow auto, shrinking to the pane), and `flex: 1 0 auto` stopped it shrinking -
+   it grew to its content and the pane, which clips, could no longer be scrolled. The boxes
+   inside it still grow, so a short object keeps its dock at the foot of the pane. */
+#wx-content-main div:is(:has(.ks-comment-dock), :has(.ks-object-engagement)):not(:has(> .ks-comment-dock)):not(:has(.wx-detail :is(.ks-comment-dock, .ks-object-engagement))):not(.tab-pane:not(.active)):not(.wx-detail-body) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+}
+
+.ks-object-engagement,
+.ks-comment-dock {
+    margin-top: auto;
+}
+
+/* the dock is two folded header lines; the sections' own spacing would stack into a strip twice
+   that height */
+.ks-comment-dock > .wx-section,
+.ks-comment-dock > .wx-webui-section {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+/* the property pane beside an issue, as beside an object */
+
+#wx-content-property {
+    font-size: 0.875rem;
+
+    /* no scrolling of its own: the side pane it stands in (#wx-splitter-content-p1, the
+       framework's .wx-side-pane) has a definite height and scrolls itself. the column used to be
+       capped at 100vh with a scrollbar of its own, from when the shell established no height -
+       inside the bounded pane that cap was taller than the pane, so the pane scrolled the
+       overhang and the page showed two scrollbars side by side */
+}
+
+#wx-content-property .wx-section {
+    --wx-section-gap: 1.25rem;
+}
+
+#wx-content-property .wx-section-body > div:has(> span[id$="_name"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem;
+    padding: 0.15rem 0;
+}
+
+#wx-content-property .wx-section-body > div > span[id$="_name"] {
+    color: var(--wx-secondary-color);
+}
+
+#wx-content-property .wx-section-body > div:has(> span[id$="_name"]) > i {
+    color: var(--wx-secondary-color);
+    width: 1em;
+    text-align: center;
+    flex: none;
+}
+
+.ks-people {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.ks-person {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+    padding: 0.35rem 0.4rem;
+    border-radius: var(--wx-border-radius, 6px);
+}
+
+.ks-person:hover {
+    background: var(--wx-tertiary-bg);
+}
+
+.ks-person-avatar {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    overflow: hidden;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--wx-primary) 18%, transparent);
+    color: var(--wx-primary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.ks-person-avatar > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ks-person-avatar-group {
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--wx-secondary-color) 18%, transparent);
+    color: var(--wx-secondary-color);
+}
+
+.ks-person-muted .ks-person-avatar {
+    background: transparent;
+    border: 1.5px dashed var(--wx-border-color);
+}
+
+.ks-person-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+.ks-person-role {
+    color: var(--wx-secondary-color);
+    font-size: 0.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ks-person-name {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ks-person-muted .ks-person-name {
+    color: var(--wx-secondary-color);
+    font-weight: 400;
+    font-style: italic;
+}
+
+.ks-person-status {
+    flex: 0 0 auto;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    --ks-status-color: var(--wx-secondary-color);
+    color: var(--ks-status-color);
+    background: color-mix(in srgb, var(--ks-status-color) 15%, transparent);
+}
+
+.ks-person-status-success { --ks-status-color: var(--wx-success); }
+
+.ks-person-status-danger { --ks-status-color: var(--wx-danger); }
+
+.ks-person-status-pending { --ks-status-color: var(--wx-warning); }
+
+.ks-person-status-pending {
+    color: color-mix(in srgb, var(--wx-warning) 45%, var(--wx-body-color));
+}
+
+.ks-person-action {
+    flex: 0 0 auto;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.ks-people-heading {
+    display: block;
+    margin: 0.6rem 0.4rem 0.15rem;
+    color: var(--wx-secondary-color);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.ks-people > .wx-watcher,
+.ks-people > [id="object-property-watcher"] {
+    padding: 0 0.4rem;
+}
+
+.ks-people > .wx-assignment {
+    flex-wrap: wrap;
+    row-gap: 0.1rem;
+}
+
+.ks-people > .wx-assignment > .wx-assignment-text {
+    flex-basis: calc(100% - 2.6rem);
+}
+
+.ks-people > .wx-assignment > .wx-assignment-actions {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    padding-left: 2.2rem;
+}
+
+/* the details of an issue: labels in one column, values in the other */
+.ks-detail-list {
+    display: grid;
+    grid-template-columns: minmax(6rem, max-content) 1fr;
+    column-gap: 1rem;
+    row-gap: 0.45rem;
+    align-items: baseline;
+}
+
+.ks-detail-list > * {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ks-detail-label {
+    color: var(--bs-secondary-color);
+    font-size: 0.8125rem;
+}
+
+/* watching and sharing are side actions: they stand a little apart and stay small */
+#portal-watch-form {
+    margin-top: 0.5rem;
+}

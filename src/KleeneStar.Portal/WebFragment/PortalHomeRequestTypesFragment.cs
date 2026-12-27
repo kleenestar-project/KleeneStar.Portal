@@ -105,7 +105,12 @@ namespace KleeneStar.Portal.WebFragment
         /// </returns>
         public override IHtmlNode Render(IRenderControlContext renderContext, IVisualTreeControl visualTree)
         {
-            return base.Render(renderContext, visualTree);
+            var caller = KleeneStar.Core.CoreHub.SessionManager.GetCurrentIdentityId(renderContext.Request);
+
+            // with portals, what can be ordered is offered inside them
+            return _portalManager.GetVisiblePortals(caller).Count > 0
+                ? null
+                : base.Render(renderContext, visualTree);
         }
     }
 }

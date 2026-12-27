@@ -1,6 +1,7 @@
-using System.Linq;
+﻿using System.Linq;
 using WebExpress.WebCore.WebMessage;
 using KleeneStar.Core.WebRestApi;
+using KleeneStar.Portal.WebParameter;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -113,12 +114,14 @@ namespace KleeneStar.Portal.WebDomain
             foreach (var issue in issues)
             {
                 var capturedKey = issue.Key;
+                var capturedAction = global::KleeneStar.Portal.WebFragment.PortalIssueModalFragment.Open(issue.Key);
                 var capturedTitle = issue.Title;
                 var capturedState = issue.PortalState.ToString();
                 var capturedPriority = issue.Priority;
                 var capturedUpdated = TableTemplates.Moment(issue.Updated);
 
-                table = table.AddRow
+                // the table script takes the click action from the row, not from a cell
+                var row = new ControlTableRow() { PrimaryAction = _ => capturedAction }.Add
                 (
                     new ControlTableCell() { Text = _ => capturedKey },
                     new ControlTableCellPanel().Add(new ControlText() { Text = _ => capturedTitle }),
@@ -126,6 +129,8 @@ namespace KleeneStar.Portal.WebDomain
                     new ControlTableCell() { Text = _ => capturedPriority },
                     new ControlTableCell() { Text = _ => capturedUpdated }
                 );
+
+                table = table.AddRows(row);
             }
 
             return table;

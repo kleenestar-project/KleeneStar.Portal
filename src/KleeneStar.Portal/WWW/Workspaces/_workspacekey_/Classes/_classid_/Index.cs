@@ -1,3 +1,5 @@
+using KleeneStar.Portal.WebPage;
+using KleeneStar.Core.WebPortal;
 using KleeneStar.Core.WebAttribute;
 using KleeneStar.Core.WebControl;
 using KleeneStar.Core.WebParameter;
@@ -23,7 +25,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_
     [ClassIdSegment]
     [Scope<IScopePortal>]
     [Cache]
-    public sealed class Index : IPage<VisualTreeWebApp>, IScopePortal
+    public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {
         /// <summary>Resource key for the headline.</summary>
         public const string HeadlineResource = "kleenestar.portal:admin.class.headline";
@@ -68,7 +70,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_
         /// </summary>
         /// <param name="renderContext">The context for rendering the page.</param>
         /// <param name="visualTree">The visual tree of the web application.</param>
-        public void Process(IRenderContext renderContext, VisualTreeWebApp visualTree)
+        public void Process(IRenderContext renderContext, VisualTreePortal visualTree)
         {
             global::KleeneStar.Portal.WebPermission.PortalAdminAuthorization.Demand(renderContext.Request);
 
@@ -110,12 +112,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_
                 .GetUri<global::KleeneStar.Portal.WWW.Api._1_.Classes._classid_.PortalVisible>()
                 ?.BindParameters(new ClassIdParameter(cls.Id.ToString()));
 
-            var toggleForm = new ControlModalForm("portal-class-portalvisible-form")
-            {
-                Icon = _ => new IconEye(),
-                Uri = _ => portalVisibleRestUri,
-                Method = _ => WebExpress.WebCore.WebMessage.RequestMethod.POST
-            };
+            var toggleForm = PortalDataForm.Create("portal-class-portalvisible-form", portalVisibleRestUri?.ToString());
 
             toggleForm.AddPrimaryButton(new ControlFormItemButtonSubmit()
             {

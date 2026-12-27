@@ -1,3 +1,4 @@
+using KleeneStar.Core.WebRestApi;
 using KleeneStar.Portal.WebDomain;
 using KleeneStar.Portal.WebManager;
 using WebExpress.WebCore.WebAttribute;
@@ -32,6 +33,18 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
         }
 
         /// <summary>
+        /// Handles <c>GET {base}</c>: answers the load of the page's form, which opens on no
+        /// record.
+        /// </summary>
+        /// <param name="request">The incoming request.</param>
+        /// <returns>The empty form.</returns>
+        [Method(RequestMethod.GET)]
+        public IResponse Retrieve(IRequest request)
+        {
+            return JsonApi.EmptyForm();
+        }
+
+        /// <summary>
         /// Handles <c>POST {base}</c>: rejects the proposed resolution with a mandatory
         /// reason and returns the issue to <see cref="PortalIssueState.InProgress"/>.
         /// </summary>
@@ -58,7 +71,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
                 return PortalApi.NotFound();
             }
 
-            return PortalApi.RunWithConflictMapping(() =>
+            return PortalApi.RunWithConflictMapping(request, () =>
             {
                 _portalManager.RejectResolution(key, payload.Reason);
                 return PortalApi.NoContent();

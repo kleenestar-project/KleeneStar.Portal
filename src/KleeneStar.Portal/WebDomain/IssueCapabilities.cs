@@ -1,0 +1,36 @@
+namespace KleeneStar.Portal.WebDomain
+{
+    /// <summary>
+    /// What the calling identity may do with an issue.
+    /// </summary>
+    public sealed class IssueCapabilities
+    {
+        /// <summary>
+        /// Gets the capabilities of a caller who does not see the issue.
+        /// </summary>
+        public static IssueCapabilities None { get; } = new();
+
+        /// <summary>Gets whether the caller may comment.</summary>
+        public bool CanComment { get; init; }
+
+        /// <summary>Gets whether the caller may write notes of the service team.</summary>
+        public bool CanWriteInternal { get; init; }
+
+        /// <summary>Gets whether the caller may share the issue.</summary>
+        public bool CanShare { get; init; }
+
+        /// <summary>Gets whether a proposed resolution waits for the caller's decision.</summary>
+        public bool CanResolve { get; init; }
+
+        /// <summary>
+        /// Gets a value indicating whether the viewer may delete the issue.
+        /// </summary>
+        public bool CanDelete { get; init; }
+
+        /// <summary>Gets whether the caller may change who sees the issue.</summary>
+        public bool CanRestrict { get; init; }
+
+        /// <summary>Gets whether the caller watches the issue.</summary>
+        public bool IsWatching { get; init; }
+    }
+}

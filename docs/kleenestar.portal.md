@@ -54,7 +54,7 @@ The state diagram describes only the portal-visible projection. Operator-side tr
 
 ## Data Model
 
-The portal does not introduce a new data root. It is a constrained view onto the existing **KleeneStar** Core data model. Each request type tile a customer sees is backed by a `Class` whose declaration enables portal visibility. Each issue is backed by an `Object` of that class. Templates are pre-bound `Form` instances that hide irrelevant fields and prefill defaults. Comments are `Comment` records, attachments are `FileReference` records, and status changes are `Version` records.
+The portal does not introduce a new data root. It is a constrained view onto the existing **KleeneStar** Core data model. Each request type tile a customer sees is backed by a `Class` whose declaration enables portal visibility. Each issue is backed by an `Object` of that class. Templates are service requests (see below) and, beside them, forms flagged as portal template. Comments are `Comment` records, attachments are `FileReference` records, and status changes are `Version` records.
 
 The portal additionally relies on two relationship concepts that are layered on top of the core model via `Link`:
 
@@ -291,6 +291,34 @@ The home page is the primary landing experience after login. It answers the ques
 ╚══════════════════════════════════════════════════════════════════════════════════════╝
 ```
 
+### Service Portals
+
+The installation offers several portals (`ServicePortal`): a name, a key (the address `/services/{key}`), a description (editor document), an icon, an optional background picture of its card, a state and two audience lists. An active portal is visible to administrators always; to everybody else when they belong to one of its tenants (if any are named) **and** to one of its groups (if any are named). A visitor who is not signed in sees it only when the anonymous group is named. The home page shows the visible portals as cards.
+
+### Service Requests
+
+A service request is a template of an issue that customers can order. It is a core `Template` marked `ServiceRequest` (no second template concept), so the service team finds it in the object wizard too. It belongs to a portal-visible class and is offered under that class's request type, also under the request types of its further classes (`TemplateClass`), as long as its state is *Active*. It can belong to several portals (`Template.PortalIds`); one naming none is offered in every portal.
+
+It carries a name (unique among all templates; its slug is the `templateKey`), an icon, the description on the card, and the presets `Summary`, `Description` and `Priority`. Creating an issue from it takes the preset wherever the requester supplied nothing, applies a preset security level of the class, and writes further field presets onto the new object (workflow, avatar and password fields excepted).
+
+**The request form** is set up per service request (`Template.PortalFields`): the text and the urgency, and any of the class's fields of the types text, multiline, rich text, number, date, boolean, selection, radio, choice and tag, each *hidden*, *read only*, *optional* or *required*, with a default value, in the order chosen. A field that is not listed is hidden. The server enforces it: values of fields that cannot be entered are ignored, a missing required value is refused (409).
+
+### Maintaining Portals and Service Requests
+
+Both are maintained in **KleeneStar**, not in the portal: *Settings → General → Portals* and *Service Requests*, by administrators of the installation. The cog of the portal's header leads to the KleeneStar settings for them (`VisualTreePortal`). The logic is the core's `ServicePortalManager`; the portal only reads. Both lists are views like the others (table and list with preview, search, quickfilters, paging). A portal that service requests belong to cannot be deleted, nor a service request a template hierarchy uses. A service request is created, edited and copied in a wizard: master data, the presets of a new issue, and the form, built in a slim form editor (`kleenestar.core.portal.form.js`).
+
+### Forms of the Portal
+
+Every form on a portal page is a `ControlDataForm` over its REST endpoint: the endpoint answers the load (`GET ?mode=`) and takes the values by `POST`, as JSON or as form data. A `ControlModalForm` stays hidden until something opens it and must not be used as page content. Actions on the issue page (accept, reject, share, visibility) open those pages in the dialog `modal-form`; comments and watching are forms on the page itself. A template is opened at `/types/{requestTypeKey}/new/{templateKey}`.
+
+### Choosing a New Request
+
+A new request is chosen from cards with a search box: on `/catalog` (the *New request* links) across all request types, on `/types/{requestTypeKey}` for one. The cards are the service requests, the portal templates and a blank request per type, served by `GET /api/1/requesttemplates` (`type`, `q` over name, description and request type). A card opens the create form in the dialog `modal-form`.
+
+### Header
+
+Signed in, the header carries **Create** (the wizard at `/newrequest`: choose the portal, then one of its service requests from cards with a search, details, visibility; blank requests and request forms belong to no portal and stand under *Other request*; the request step (`?part=choice`) and the details step are rendered by `POST /api/1/requestwizard`), the **bell** (latest notifications, all of them at `/notifications`) and **Help** (`/help`). The bell shows what the core notification center records, which today is addressed to the identity that caused the event.
+
 ### Template Picker (Modal)
 
 Selecting a request-type tile opens a modal that lists the templates available for that type and offers a "blank request" escape hatch. Templates are pre-bound forms that reduce the number of decisions the user has to make; a template carries a title, a short description, and (after selection) prefilled values for the form behind it.
@@ -466,7 +494,9 @@ The sitemap defines the hierarchical structure and navigation paths of the user 
 |`/login`                        |Portal Login          |Authentication entry point with password and SSO flows.
 |`/`                             |Portal Home           |Greeting, request-type catalog, recent issues of the user.
 |`/types/{requestTypeKey}`       |Template Picker       |Modal listing the templates of a request type, plus blank-request escape.
-|`/types/{requestTypeKey}/new`   |Create Issue         |Modal form for submitting a new issue against the chosen request type/template.
+|`/types/{requestTypeKey}/new`   |Create Issue         |Form for a blank request of the type.
+|`/types/{requestTypeKey}/new/{templateKey}`|Create Issue|The same form, opened on a service request or portal template.
+|`/servicerequests`              |Service Requests      |Maintenance of the service requests (class administrators).
 |`/mine`                         |My Issues            |Issues the user created or was added to.
 |`/org`                          |Organization Issues  |All issues in the user's tenant the active profile permits.
 |`/i/{issueKey}`                |Issue Detail         |Drawer with description, history, composer, and side panel.
@@ -592,3 +622,36 @@ The internal-team comment permission (`portal_issue_comment_internal`) is intent
 ## Conclusion
 
 The document "KleeneStar Customer Portal" provides the conceptual foundation for the portal reference implementation. It defines the portal as a constrained, customer-facing projection of the existing **KleeneStar** core data model, the lifecycle of an issue from submission to closure, the request-type catalog with templates, the conversation and resolution-confirmation flows, and the role of `PortalManager` in orchestrating these use cases on top of the existing managers. As a high-level blueprint, it intentionally omits technical detail in several areas. Topics such as notification delivery (e-mail, push, in-app), attachment storage policies, rate-limiting against abusive submissions, and the SLA timer behind the *Expected response* hint are left open and must be defined during implementation. Similarly, internationalization beyond the prototype, accessibility audits, and mobile-specific layout refinements are not covered. Long-running operations such as bulk-import of issues and the audit-trail retention policy that backs portal events are likewise out of scope. The document thus offers a solid conceptual base while leaving critical implementation aspects open. The reference implementation is expected to close these gaps with concrete solutions and validate the practical feasibility of the proposed model.
+
+## Sharing and Organizations
+
+An organization may have a parent (`Organization.ParentId`). Who belongs to a sub-organization belongs to every organization above it (`MembersOf`, `GetOrganizationsOf`); who belongs to an organization may also share with its sub-organizations. A circle is refused, and removing an organization moves its sub-organizations up.
+
+A participant shares a request with accounts, groups and organizations (*Share* on the request).
+
+An **organization** (`Organization`, maintained under *Settings → User management → Organizations* by
+administrators) is a circle of tenants, groups and single accounts. An account belongs to it when it
+is named, when its tenant is, or when one of its groups is.
+
+| Target       | Offered to the sharer                              | Reaches |
+|--------------|----------------------------------------------------|---------|
+| Account      | own tenant and own organizations                   | that account |
+| Group        | groups the sharer is a member of                   | members of the same tenant as the requester or of a common organization |
+| Organization | organizations the sharer belongs to                | everybody who belongs to it, across tenants |
+
+Administrators are offered every target. Shares with groups and organizations are
+`ObjectAudienceShare` rows; membership is asked whenever the request is read, and security levels
+still apply.
+
+## Comments
+
+The conversation of a request is the folded comment dock at the foot of the page, as on an object
+(`/api/1/issues/{key}/conversation`, `RestApiObjectComment` in the core). Who sees the request
+reads and writes it, only the author edits or deletes a comment, internal notes stay with the
+service team, and nothing is pinned.
+
+## The Issue in the Portal
+
+The lists of the portal open an issue in an extra large dialog (`portal-issue-modal`), which shows `/issues/{key}/preview`: the content of the issue page with its properties in a second column. The page `/issues/{key}` carries them in the property pane, in sections as beside an object in KleeneStar: details, people (assignee, requester, watchers) and sharing with its *Share* button.
+
+The *…* menu of the headline holds *Change visibility* and *Delete*. Only the requester deletes a request (`IPortalManager.DeleteIssue`); an issue with sub-objects cannot be deleted.

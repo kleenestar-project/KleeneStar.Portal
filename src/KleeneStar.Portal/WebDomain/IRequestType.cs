@@ -17,6 +17,11 @@ namespace KleeneStar.Portal.WebDomain
         string Key { get; }
 
         /// <summary>
+        /// Gets the id of the class the request type is offered for.
+        /// </summary>
+        System.Guid ClassId { get; }
+
+        /// <summary>
         /// Gets the human-readable title shown on the request-type tile.
         /// </summary>
         string Title { get; }

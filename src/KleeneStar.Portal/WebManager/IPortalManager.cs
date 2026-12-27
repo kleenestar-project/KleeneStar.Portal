@@ -1,3 +1,4 @@
+﻿using KleeneStar.Core.WebPortal;
 using KleeneStar.Model.Entities;
 using KleeneStar.Portal.WebDomain;
 using System;
@@ -34,6 +35,14 @@ namespace KleeneStar.Portal.WebManager
 
         /// <summary>An event that fires when an identity's share access was revoked.</summary>
         event EventHandler<IIssue> IssueUnshared;
+
+        /// <summary>
+        /// Answers what the calling identity may do with an issue, for the actions a page
+        /// offers. The actions themselves check again.
+        /// </summary>
+        /// <param name="issueKey">The issue key.</param>
+        /// <returns>The capabilities; <see cref="IssueCapabilities.None"/> for an issue the caller does not see.</returns>
+        IssueCapabilities GetCapabilities(string issueKey);
 
         /// <summary>An event that fires when an identity subscribed to an issue's notifications.</summary>
         event EventHandler<IIssue> IssueWatched;
@@ -287,7 +296,13 @@ namespace KleeneStar.Portal.WebManager
         /// </param>
         /// <returns>The freshly persisted issue.</returns>
         /// <exception cref="PortalForbiddenException">The caller is not signed in.</exception>
-        IIssue CreateIssue(string requestTypeKey, string templateKey, string title, string description, string priority, bool restricted = false);
+        IIssue CreateIssue(string requestTypeKey, string templateKey, string title, string description, string priority, bool restricted = false, IReadOnlyDictionary<string, string> values = null);
+
+        /// <summary>Returns the portals the account sees.</summary>
+        IReadOnlyList<ServicePortal> GetVisiblePortals(Guid callerId);
+
+        /// <summary>Returns what the portal form of a request shows.</summary>
+        RequestFormDefinition GetRequestForm(string requestTypeKey, string templateKey);
 
         /// <summary>
         /// Restricts an issue to its participants, or opens it to the requester's organization
@@ -314,6 +329,36 @@ namespace KleeneStar.Portal.WebManager
         /// </param>
         /// <returns>The updated issue, whose timeline is filtered for the caller.</returns>
         IIssue AddComment(string issueKey, string text, string visibility);
+
+        /// <summary>
+        /// Reads who the caller is in the conversation of a request.
+        /// </summary>
+        /// <param name="issueKey">The request.</param>
+        /// <returns>The conversation, or null.</returns>
+        IssueThread GetThread(string issueKey);
+
+        /// <summary>
+        /// Stores a comment or a reply of the conversation.
+        /// </summary>
+        /// <param name="issueKey">The request.</param>
+        /// <param name="text">The text.</param>
+        /// <param name="visibility">The audience token.</param>
+        /// <param name="parentId">The comment answered, or null.</param>
+        /// <returns>The identifier of the comment.</returns>
+        Guid AddThreadComment(string issueKey, string text, string visibility, Guid? parentId);
+
+        /// <summary>
+        /// Lists what the caller may share a request with.
+        /// </summary>
+        /// <returns>The accounts, groups and organizations.</returns>
+        IReadOnlyList<ShareTarget> GetShareTargets();
+
+        /// <summary>
+        /// Deletes an issue on behalf of its requester.
+        /// </summary>
+        /// <param name="issueKey">The issue key.</param>
+        /// <returns><see langword="false"/> for an issue the caller does not see.</returns>
+        bool DeleteIssue(string issueKey);
 
         /// <summary>
         /// Adds one or more identities of the same tenant to an issue's shared-with list.

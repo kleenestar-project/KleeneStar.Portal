@@ -1,3 +1,4 @@
+using KleeneStar.Portal.WebPage;
 using KleeneStar.Core.WebControl;
 using KleeneStar.Portal.WebAttribute;
 using KleeneStar.Portal.WebDomain;
@@ -21,7 +22,7 @@ namespace KleeneStar.Portal.WWW.Types._requesttypekey_
     [WebIcon<RequestTypeIcon>]
     [RequestTypeKeySegment]
     [Scope<IScopePortal>]
-    public sealed class Index : IPage<VisualTreeWebApp>, IScopePortal
+    public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {
         /// <summary>Resource key for the empty-state message.</summary>
         public const string NotAvailableResource = "kleenestar.portal:types.picker.unavailable";
@@ -51,7 +52,7 @@ namespace KleeneStar.Portal.WWW.Types._requesttypekey_
         /// </summary>
         /// <param name="renderContext">The context for rendering the page.</param>
         /// <param name="visualTree">The visual tree of the web application.</param>
-        public void Process(IRenderContext renderContext, VisualTreeWebApp visualTree)
+        public void Process(IRenderContext renderContext, VisualTreePortal visualTree)
         {
             var keyParameter = renderContext.Request.GetParameter<RequestTypeKeyParameter>();
             var requestType = _portalManager.GetRequestType(keyParameter?.Value);
@@ -82,47 +83,7 @@ namespace KleeneStar.Portal.WWW.Types._requesttypekey_
                 TextColor = _ => new PropertyColorText(TypeColorText.Secondary)
             });
 
-            var table = new ControlTable() { Striped = _ => TypeStripedTable.Row, SuppressHeaders = _ => true }
-                .AddColumn("")
-                .AddColumn("");
-
-            var pathParam = new RequestTypeKeyParameter(keyParameter?.Value);
-
-            foreach (var template in requestType.Templates)
-            {
-                var capturedKey = template.Key;
-                var capturedTitle = template.Title;
-                var capturedDescription = ProseText.ToPlainText(template.Description) ?? string.Empty;
-
-                table = table.AddRow
-                (
-                    new ControlTableCellPanel().Add(new ControlLink()
-                    {
-                        Text = _ => capturedTitle,
-                        Uri = _ => PortalHub
-                            .GetUri<New.Index>()
-                            ?.BindParameters(pathParam)
-                            ?.Add(new WebExpress.WebCore.WebUri.UriQuery("template", capturedKey))
-                    }),
-                    new ControlTableCellPanel().Add(new ControlText() { Text = _ => capturedDescription })
-                );
-            }
-
-            // the blank-request escape hatch
-            table = table.AddRow
-            (
-                new ControlTableCellPanel().Add(new ControlLink()
-                {
-                    Text = _ => BlankRequestResource,
-                    Uri = _ => PortalHub.GetUri<New.Index>()?.BindParameters(pathParam)
-                }),
-                new ControlTableCellPanel().Add(new ControlText()
-                {
-                    Text = _ => BlankRequestHintResource,
-                    TextColor = _ => new PropertyColorText(TypeColorText.Secondary)
-                })
-            );
-            visualTree.Content.MainPanel.AddPrimary(table);
+            visualTree.Content.MainPanel.AddPrimary(RequestTemplatePicker.Create(requestType.Key));
         }
     }
 }
