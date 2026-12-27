@@ -41,7 +41,8 @@ namespace KleeneStar.Portal.WebManager
 
         /// <summary>
         /// Adds what the requester entered to the presets, as far as the form asks for it, and
-        /// refuses a missing required value.
+        /// refuses a missing required value. An optional field that was not sent at all keeps
+        /// its preset; one that was sent empty loses it.
         /// </summary>
         private static void TakeOver(RequestFormDefinition definition, IReadOnlyDictionary<string, string> entered, Dictionary<string, string> presets)
         {
@@ -52,13 +53,18 @@ namespace KleeneStar.Portal.WebManager
                     continue;
                 }
 
-                var value = entered is not null && entered.TryGetValue(field.Field.Name, out var given)
-                    ? ServicePortalManager.Normalize(field.Field, given)
-                    : null;
+                string given = null;
+                var sent = entered is not null && entered.TryGetValue(field.Field.Name, out given);
+                var value = sent ? ServicePortalManager.Normalize(field.Field, given) : null;
 
                 if (value is null && field.Mode == PortalFieldSetting.Required)
                 {
                     throw new PortalConflictException("kleenestar.portal:create.refused.required");
+                }
+
+                if (!sent)
+                {
+                    continue;
                 }
 
                 // what the form asked for is what was entered, an emptied preset included

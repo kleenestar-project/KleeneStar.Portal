@@ -257,34 +257,34 @@ The home page is the primary landing experience after login. It answers the ques
 ```
 ╔PortalShell═══════════════════════════════════════════════════════════════════════════╗
 ║┌Topbar──────────────────────────────────────────────────────────────────────────────┐║
-║│ * KleeneStar · Service Portal     Home | My Issues | Organization      [Σ][?][AB] │║
+║│ * KleeneStar · Service Portal     Home | My Issues | Organization       [Σ][?][AB] │║
 ║└────────────────────────────────────────────────────────────────────────────────────┘║
 ║┌Page──Home──────────────────────────────────────────────────────────────────────────┐║
 ║│                                                                                    │║
 ║│  How can we help, Anna?                                                            │║
 ║│  Pick a template or browse all request types.                                      │║
 ║│                                                                                    │║
-║│  [ Search templates or issues…                                                  ] │║
+║│  [ Search templates or issues…                                                   ] │║
 ║│                                                                                    │║
 ║│  REQUEST TYPES                                                                     │║
 ║│  ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐                    │║
-║│  │ ⚡ Report incid. │ │ + Request access │ │ ⚙ Service req.   │                    │║
+║│  │ ⚡ Report incid. │ │ + Request access │ │ ⚙ Service req.  │                    │║
 ║│  │ Service is down… │ │ Licenses, accs.  │ │ Configuration…   │                    │║
 ║│  │ □ 3 templates    │ │ □ 3 templates    │ │ □ 2 templates    │                    │║
 ║│  └──────────────────┘ └──────────────────┘ └──────────────────┘                    │║
 ║│  ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐                    │║
-║│  │ ⓘ Question/advc. │ │ ▤ Document/ctr.  │ │ ✸ Feedback/idea  │                    │║
+║│  │ ⓘ Question/advc. │ │ ▤ Document/ctr.  │ │ ✸ Feedback/idea │                    │║
 ║│  │ General questions│ │ Contracts, orders│ │ Improvements     │                    │║
 ║│  │ □ 2 templates    │ │ □ 2 templates    │ │ □ 1 template     │                    │║
 ║│  └──────────────────┘ └──────────────────┘ └──────────────────┘                    │║
 ║│                                                                                    │║
 ║│  RECENTLY BY YOU                                                                   │║
 ║│  ┌──────────────────────────────────────────────────────────────────────────────┐  │║
-║│  │ Key        | Title                          | Status   | Prio | Updated     │  │║
-║│  │------------|--------------------------------|----------|------|-------------│  │║
-║│  │ INC-2041   | Outlook not receiving mail     | InProg.  |  P2  | 2h ago      │  │║
-║│  │ REQ-1284   | Office 365 license new hire    | Waiting  |  P3  | 1d ago      │  │║
-║│  │ INC-2025   | Printer prints stripes         | Open     |  P3  | 5h ago      │  │║
+║│  │ Key        | Title                          | Status   | Prio | Updated      │  │║
+║│  │------------|--------------------------------|----------|------|--------------│  │║
+║│  │ INC-2041   | Outlook not receiving mail     | InProg.  |  P2  | 2h ago       │  │║
+║│  │ REQ-1284   | Office 365 license new hire    | Waiting  |  P3  | 1d ago       │  │║
+║│  │ INC-2025   | Printer prints stripes         | Open     |  P3  | 5h ago       │  │║
 ║│  └──────────────────────────────────────────────────────────────────────────────┘  │║
 ║│                                                                                    │║
 ║└────────────────────────────────────────────────────────────────────────────────────┘║
@@ -299,9 +299,9 @@ The installation offers several portals (`ServicePortal`): a name, a key (the ad
 
 A service request is a template of an issue that customers can order. It is a core `Template` marked `ServiceRequest` (no second template concept), so the service team finds it in the object wizard too. It belongs to a portal-visible class and is offered under that class's request type, also under the request types of its further classes (`TemplateClass`), as long as its state is *Active*. It can belong to several portals (`Template.PortalIds`); one naming none is offered in every portal.
 
-It carries a name (unique among all templates; its slug is the `templateKey`), an icon, the description on the card, and the presets `Summary`, `Description` and `Priority`. Creating an issue from it takes the preset wherever the requester supplied nothing, applies a preset security level of the class, and writes further field presets onto the new object (workflow, avatar and password fields excepted).
+It carries a name (unique among all templates; its slug is the `templateKey`), an icon, the description on the card, and the presets `Summary`, `Description` and `Priority`. Creating an issue from it takes the preset wherever the requester supplied nothing (an optional field sent empty is left empty), applies a preset security level of the class, and writes further field presets onto the new object (workflow, avatar and password fields excepted).
 
-**The request form** is set up per service request (`Template.PortalFields`): the text and the urgency, and any of the class's fields of the types text, multiline, rich text, number, date, boolean, selection, radio, choice and tag, each *hidden*, *read only*, *optional* or *required*, with a default value, in the order chosen. A field that is not listed is hidden. The server enforces it: values of fields that cannot be entered are ignored, a missing required value is refused (409).
+**The request form** is set up per service request (`Template.PortalFields`): the text and the urgency, and any of the class's fields of the types text, multiline, rich text, number, date, boolean, selection, radio, choice and tag, each *hidden*, *read only*, *optional* or *required*, with a default value, in the order chosen. A field that is not listed is hidden. The server enforces it: values of fields that cannot be entered are ignored, a missing required value, the urgency included, is refused (409). A `templateKey` that names no template offered to the caller is answered with 404, never with a blank request.
 
 ### Maintaining Portals and Service Requests
 
@@ -326,25 +326,25 @@ Selecting a request-type tile opens a modal that lists the templates available f
 ```
 ╔PortalShell═══════════════════════════════════════════════════════════════════════════╗
 ║┌Topbar──────────────────────────────────────────────────────────────────────────────┐║
-║│ * KleeneStar · Service Portal     Home | My Issues | Organization      [Σ][?][AB] │║
+║│ * KleeneStar · Service Portal     Home | My Issues | Organization       [Σ][?][AB] │║
 ║└─────╔TemplatePickerModal═════════════════════════════════════════════════════╗─────┘║
 ║┌Page─║ ⚡ Report incident                                                 [X] ║─────┐║
 ║│     ║ Pick a template to start quickly.                                      ║     │║
-║│     ╠═══════════════════════════════════════════════════════════════════════╣     │║
-║│     ║ ┌──────────────────────────────────────────────────────────────────┐  ║     │║
-║│     ║ │ □ Email is not working                                       ›   │  ║     │║
-║│     ║ │   Sending or receiving is blocked.                               │  ║     │║
-║│     ║ ├──────────────────────────────────────────────────────────────────┤  ║     │║
-║│     ║ │ □ VPN drops the connection                                   ›   │  ║     │║
-║│     ║ │   Connection drops repeatedly.                                   │  ║     │║
-║│     ║ ├──────────────────────────────────────────────────────────────────┤  ║     │║
-║│     ║ │ □ Application crashes                                        ›   │  ║     │║
-║│     ║ │   Software hangs or freezes.                                     │  ║     │║
-║│     ║ ├╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴┤  ║     │║
-║│     ║ │ + Blank request                                                  │  ║     │║
-║│     ║ │   Start without a template.                                      │  ║     │║
-║│     ║ └──────────────────────────────────────────────────────────────────┘  ║     │║
-║│     ╚═══════════════════════════════════════════════════════════════════════╝     │║
+║│     ╠════════════════════════════════════════════════════════════════════════╣     │║
+║│     ║ ┌───────────────────────────────────────────────────────────────────┐  ║     │║
+║│     ║ │ □ Email is not working                                        ›   │  ║     │║
+║│     ║ │   Sending or receiving is blocked.                                │  ║     │║
+║│     ║ ├───────────────────────────────────────────────────────────────────┤  ║     │║
+║│     ║ │ □ VPN drops the connection                                    ›   │  ║     │║
+║│     ║ │   Connection drops repeatedly.                                    │  ║     │║
+║│     ║ ├───────────────────────────────────────────────────────────────────┤  ║     │║
+║│     ║ │ □ Application crashes                                         ›   │  ║     │║
+║│     ║ │   Software hangs or freezes.                                      │  ║     │║
+║│     ║ ├╴------------------------------------------------------------------┤  ║     │║
+║│     ║ │ + Blank request                                                   │  ║     │║
+║│     ║ │   Start without a template.                                       │  ║     │║
+║│     ║ └───────────────────────────────────────────────────────────────────┘  ║     │║
+║│     ╚════════════════════════════════════════════════════════════════════════╝     │║
 ║└────────────────────────────────────────────────────────────────────────────────────┘║
 ╚══════════════════════════════════════════════════════════════════════════════════════╝
 ```
@@ -356,25 +356,25 @@ After picking a template (or "blank request"), the user is presented with the cr
 ```
 ╔PortalShell═══════════════════════════════════════════════════════════════════════════╗
 ║┌Topbar──────────────────────────────────────────────────────────────────────────────┐║
-║│ * KleeneStar · Service Portal     Home | My Issues | Organization      [Σ][?][AB] │║
-║└─────╔CreateIssueModal═══════════════════════════════════════════════════════╗─────┘║
+║│ * KleeneStar · Service Portal     Home | My Issues | Organization       [Σ][?][AB] │║
+║└─────╔CreateIssueModal════════════════════════════════════════════════════════╗─────┘║
 ║┌Page─║ ⚡ Report incident                                                 [X] ║─────┐║
 ║│     ║ A service is unreachable or faulty.                                    ║     │║
-║│     ╠═══════════════════════════════════════════════════════════════════════╣     │║
-║│     ║ Short description *                                                   ║     │║
-║│     ║ [ e.g. Outlook is not receiving external mail                       ] ║     │║
-║│     ║                                                                       ║     │║
-║│     ║ Details                                                               ║     │║
-║│     ║ [ What happened? Steps to reproduce?                                ] ║     │║
-║│     ║ [                                                                   ] ║     │║
-║│     ║                                                                       ║     │║
-║│     ║ Urgency                                                               ║     │║
-║│     ║ [ P3 — Normal                                                       ▼]║     │║
-║│     ║                                                                       ║     │║
+║│     ╠════════════════════════════════════════════════════════════════════════╣     │║
+║│     ║ Short description *                                                    ║     │║
+║│     ║ [ e.g. Outlook is not receiving external mail                        ] ║     │║
+║│     ║                                                                        ║     │║
+║│     ║ Details                                                                ║     │║
+║│     ║ [ What happened? Steps to reproduce?                                 ] ║     │║
+║│     ║ [                                                                    ] ║     │║
+║│     ║                                                                        ║     │║
+║│     ║ Urgency                                                                ║     │║
+║│     ║ [ P3 — Normal                                                        ▼]║     │║
+║│     ║                                                                        ║     │║
 ║│     ║ ⓘ Expected response: 1 business day                                   ║     │║
-║│     ╠═══════════════════════════════════════════════════════════════════════╣     │║
-║│     ║                                              [Cancel]  [Submit]      ║     │║
-║│     ╚═══════════════════════════════════════════════════════════════════════╝     │║
+║│     ╠════════════════════════════════════════════════════════════════════════╣     │║
+║│     ║                                              [Cancel]  [Submit]        ║     │║
+║│     ╚════════════════════════════════════════════════════════════════════════╝     │║
 ║└────────────────────────────────────────────────────────────────────────────────────┘║
 ╚══════════════════════════════════════════════════════════════════════════════════════╝
 ```
@@ -386,23 +386,23 @@ The "My Issues" and "Organization" pages share a single list component differing
 ```
 ╔PortalShell═══════════════════════════════════════════════════════════════════════════╗
 ║┌Topbar──────────────────────────────────────────────────────────────────────────────┐║
-║│ * KleeneStar · Service Portal     Home | MY ISSUES | Organization      [Σ][?][AB] │║
+║│ * KleeneStar · Service Portal     Home | MY ISSUES | Organization       [Σ][?][AB] │║
 ║└────────────────────────────────────────────────────────────────────────────────────┘║
-║┌Page──IssueList────────────────────────────────────────────────────────────────────┐║
+║┌Page──IssueList─────────────────────────────────────────────────────────────────────┐║
 ║│                                                                                    │║
-║│  My Issues                                                  [+ New request]       │║
-║│  Issues you created or are participating in.                                      │║
+║│  My Issues                                                   [+ New request]       │║
+║│  Issues you created or are participating in.                                       │║
 ║│                                                                                    │║
 ║│  [ Search by key or title…                                                       ] │║
 ║│                                                                                    │║
 ║│  [All 3] [Open 1] [InProg. 1] [Waiting 1] [Resolved 0] [Closed 0]                  │║
 ║│                                                                                    │║
 ║│  ┌──────────────────────────────────────────────────────────────────────────────┐  │║
-║│  │ Key       | Title                  | Status   | Prio | Updated | Shared     │  │║
-║│  │-----------|------------------------|----------|------|---------|------------│  │║
-║│  │ INC-2041  | Outlook not receiv…    | InProg.  | P2   | 2h ago  | [MS][LP]   │  │║
-║│  │ REQ-1284  | Office 365 license …   | Waiting  | P3   | 1d ago  |            │  │║
-║│  │ INC-2025  | Printer prints stripes | Open     | P3   | 5h ago  | [TR]       │  │║
+║│  │ Key       | Title                  | Status   | Prio | Updated | Shared      │  │║
+║│  │-----------|------------------------|----------|------|---------|-------------│  │║
+║│  │ INC-2041  | Outlook not receiv…    | InProg.  | P2   | 2h ago  | [MS][LP]    │  │║
+║│  │ REQ-1284  | Office 365 license …   | Waiting  | P3   | 1d ago  |             │  │║
+║│  │ INC-2025  | Printer prints stripes | Open     | P3   | 5h ago  | [TR]        │  │║
 ║│  └──────────────────────────────────────────────────────────────────────────────┘  │║
 ║│                                                                                    │║
 ║└────────────────────────────────────────────────────────────────────────────────────┘║
@@ -427,29 +427,29 @@ The composer below the timeline supports two visibilities: *Public* — the defa
 ║│  My Issues                     ║ Outlook not receiving external mail                ║
 ║│  …                             ║ □ Incident · by Anna Becker · created 2026-04-30   ║
 ║│                                ║ · Service Desk · Tier 2                            ║
-║│  ┌─────────────────────────┐   ╠═════════════════════════════════════════════════════║
-║│  │ INC-2041 …              │   ║┌Stream─────────────────────┐┌Side─────────────────┐ ║
-║│  │ REQ-1284 …              │   ║│ DESCRIPTION               ││ DETAILS             │ ║
-║│  │ INC-2025 …              │   ║│ Since this morning, no…   ││ Type    Incident    │ ║
-║│  └─────────────────────────┘   ║│                           ││ Owner   Tier 2      │ ║
-║│                                ║│ HISTORY · 4 entries       ││ Created 2026-04-30  │ ║
-║│                                ║│ [AB] Anna Becker · yest.  ││ Updated 2h ago      │ ║
-║│                                ║│      Restarted Outlook,…  │└─────────────────────┘ ║
-║│                                ║│ [MS] Markus · Service Desk│┌Requester────────────┐ ║
-║│                                ║│      Hi Anna, we're chec… ││ [AB] Anna Becker    │ ║
-║│                                ║│ [AB] Anna · yesterday     ││      anna@acme.com  │ ║
-║│                                ║│      Just did that.       │└─────────────────────┘ ║
-║│                                ║│ [KS] System · today 08:30 │┌Shared with (2)──────┐ ║
-║│                                ║│      Status changed:…     ││ [MS] Markus         │ ║
-║│                                ║│                           ││ [LP] Lara           │ ║
-║│                                ║│┌Composer──────────────────┤│ + Add person        │ ║
-║│                                ║││ ✎ Add reply             │└─────────────────────┘ ║
-║│                                ║││ [Public][Team only]      │┌Watchers (2)─────────┐ ║
-║│                                ║││ [ Write a comment…     ] ││ [AB] Anna           │ ║
-║│                                ║││                          ││ [MS] Markus         │ ║
-║│                                ║││ [+][☺]    ⌘+Enter [Send] ││ ◉ Stop watching     │ ║
-║│                                ║│└──────────────────────────┘└─────────────────────┘ ║
-║│                                ╚════════════════════════════════════════════════════║
+║│  ┌─────────────────────────┐   ╠════════════════════════════════════════════════════║
+║│  │ INC-2041 …              │   ║┌Stream─────────────────────┐┌Side────────────────┐ ║
+║│  │ REQ-1284 …              │   ║│ DESCRIPTION               ││ DETAILS            │ ║
+║│  │ INC-2025 …              │   ║│ Since this morning, no…   ││ Type    Incident   │ ║
+║│  └─────────────────────────┘   ║│                           ││ Owner   Tier 2     │ ║
+║│                                ║│ HISTORY · 4 entries       ││ Created 2026-04-30 │ ║
+║│                                ║│ [AB] Anna Becker · yest.  ││ Updated 2h ago     │ ║
+║│                                ║│      Restarted Outlook,…  │└────────────────────┘ ║
+║│                                ║│ [MS] Markus · Service Desk│┌Requester───────────┐ ║
+║│                                ║│      Hi Anna, we're chec… ││ [AB] Anna Becker   │ ║
+║│                                ║│ [AB] Anna · yesterday     ││      anna@acme.com │ ║
+║│                                ║│      Just did that.       │└────────────────────┘ ║
+║│                                ║│ [KS] System · today 08:30 │┌Shared with (2)─────┐ ║
+║│                                ║│      Status changed:…     ││ [MS] Markus        │ ║
+║│                                ║│                           ││ [LP] Lara          │ ║
+║│                                ║│┌Composer──────────────────┤│ + Add person       │ ║
+║│                                ║││ ✎ Add reply             │└────────────────────┘ ║
+║│                                ║││ [Public][Team only]      │┌Watchers (2)────────┐ ║
+║│                                ║││ [ Write a comment…     ] ││ [AB] Anna          │ ║
+║│                                ║││                          ││ [MS] Markus        │ ║
+║│                                ║││ [+][☺]    ⌘+Enter [Send] ││ ◉ Stop watching   │ ║
+║│                                ║│└──────────────────────────┘└────────────────────┘ ║
+║│                                ╚═══════════════════════════════════════════════════║
 ║└────────────────────────────────────────────────────────────────────────────────────┘║
 ╚══════════════════════════════════════════════════════════════════════════════════════╝
 ```
@@ -461,26 +461,26 @@ The share modal is reachable from the drawer header. It allows the requester (or
 ```
 ╔PortalShell═══════════════════════════════════════════════════════════════════════════╗
 ║┌Topbar──────────────────────────────────────────────────────────────────────────────┐║
-║│ * KleeneStar · Service Portal     Home | My Issues | Organization      [Σ][?][AB] │║
-║└─────╔ShareIssueModal════════════════════════════════════════════════════════╗─────┘║
-║┌Page─║ Share issue                                                       [X] ║─────┐║
+║│ * KleeneStar · Service Portal     Home | My Issues | Organization       [Σ][?][AB] │║
+║└─────╔ShareIssueModal═════════════════════════════════════════════════════════╗─────┘║
+║┌Page─║ Share issue                                                        [X] ║─────┐║
 ║│     ║ INC-2041 · Outlook not receiving external mail                         ║     │║
-║│     ╠═══════════════════════════════════════════════════════════════════════╣     │║
-║│     ║ Invite people                                                         ║     │║
-║│     ║ [ [Markus ×] [Lara ×]  Name or email…                               ] ║     │║
-║│     ║                                                                       ║     │║
-║│     ║   ┌────────────────────────────────────────────────────────────────┐ ║     │║
-║│     ║   │ [SK] Sina Köhler            sina.koehler@acme.com              │ ║     │║
-║│     ║   │ [TR] Tomás Rivera           tomas.rivera@acme.com              │ ║     │║
-║│     ║   └────────────────────────────────────────────────────────────────┘ ║     │║
-║│     ║                                                                       ║     │║
-║│     ║ Already shared (1)                                                    ║     │║
-║│     ║   [MS] Markus Schmidt    markus.schmidt@acme.com         Reader      ║     │║
-║│     ║                                                                       ║     │║
-║│     ║ ⛓ https://portal.kleenestar.io/i/INC-2041            [Copy]          ║     │║
-║│     ╠═══════════════════════════════════════════════════════════════════════╣     │║
-║│     ║                                          [Cancel]  [Share (2)]       ║     │║
-║│     ╚═══════════════════════════════════════════════════════════════════════╝     │║
+║│     ╠════════════════════════════════════════════════════════════════════════╣     │║
+║│     ║ Invite people                                                          ║     │║
+║│     ║ [ [Markus ×] [Lara ×]  Name or email…                                ] ║     │║
+║│     ║                                                                        ║     │║
+║│     ║   ┌──────────────────────────────────────────────────────────────────┐ ║     │║
+║│     ║   │ [SK] Sina Köhler            sina.koehler@acme.com                │ ║     │║
+║│     ║   │ [TR] Tomás Rivera           tomas.rivera@acme.com                │ ║     │║
+║│     ║   └──────────────────────────────────────────────────────────────────┘ ║     │║
+║│     ║                                                                        ║     │║
+║│     ║ Already shared (1)                                                     ║     │║
+║│     ║   [MS] Markus Schmidt    markus.schmidt@acme.com           Reader      ║     │║
+║│     ║                                                                        ║     │║
+║│     ║ ⛓ https://portal.kleenestar.io/i/INC-2041             [Copy]          ║     │║
+║│     ╠════════════════════════════════════════════════════════════════════════╣     │║
+║│     ║                                              [Share (2)] [Cancel]      ║     │║
+║│     ╚════════════════════════════════════════════════════════════════════════╝     │║
 ║└────────────────────────────────────────────────────────────────────────────────────┘║
 ╚══════════════════════════════════════════════════════════════════════════════════════╝
 ```
@@ -494,15 +494,15 @@ The sitemap defines the hierarchical structure and navigation paths of the user 
 |`/login`                        |Portal Login          |Authentication entry point with password and SSO flows.
 |`/`                             |Portal Home           |Greeting, request-type catalog, recent issues of the user.
 |`/types/{requestTypeKey}`       |Template Picker       |Modal listing the templates of a request type, plus blank-request escape.
-|`/types/{requestTypeKey}/new`   |Create Issue         |Form for a blank request of the type.
+|`/types/{requestTypeKey}/new`   |Create Issue          |Form for a blank request of the type.
 |`/types/{requestTypeKey}/new/{templateKey}`|Create Issue|The same form, opened on a service request or portal template.
 |`/servicerequests`              |Service Requests      |Maintenance of the service requests (class administrators).
-|`/mine`                         |My Issues            |Issues the user created or was added to.
-|`/org`                          |Organization Issues  |All issues in the user's tenant the active profile permits.
-|`/i/{issueKey}`                |Issue Detail         |Drawer with description, history, composer, and side panel.
-|`/t/{issueKey}/share`          |Share Issue          |Modal for inviting additional identities of the same tenant.
-|`/t/{issueKey}/accept`         |Accept Resolution     |Idempotent route that accepts a proposed resolution and closes the issue.
-|`/t/{issueKey}/reject`         |Reject Resolution     |Modal for rejecting a proposed resolution with a mandatory reason.
+|`/mine`                         |My Issues             |Issues the user created or was added to.
+|`/org`                          |Organization Issues   |All issues in the user's tenant the active profile permits.
+|`/i/{issueKey}`                 |Issue Detail          |Drawer with description, history, composer, and side panel.
+|`/t/{issueKey}/share`           |Share Issue           |Modal for inviting additional identities of the same tenant.
+|`/t/{issueKey}/accept`          |Accept Resolution     |Idempotent route that accepts a proposed resolution and closes the issue.
+|`/t/{issueKey}/reject`          |Reject Resolution     |Modal for rejecting a proposed resolution with a mandatory reason.
 
 ## API Interfaces (REST Endpoints)
 
@@ -510,20 +510,20 @@ For programmatic interaction, third-party integration, and automation, **KleeneS
 
 The portal is served via the following endpoints:
 
-|Endpoint                                          |HTTP Method |Description
-|--------------------------------------------------|------------|------------------------------------------------------------
-|`/api/1/portal/request-types`                     |GET         |Lists the request types visible to the calling identity, including their templates.
-|`/api/1/portal/issues`                           |GET         |Lists issues visible to the calling identity. Supports `scope=mine\|org`, status filters, and full-text search.
-|`/api/1/portal/issues`                           |POST        |Creates a new issue. Body must include `requestTypeKey`, optional `templateKey`, `title`, and the form payload.
-|`/api/1/portal/issues/{issueKey}`               |GET         |Retrieves the issue projection — metadata, participants, description, comments, history, attachments.
-|`/api/1/portal/issues/{issueKey}/comments`      |POST        |Adds a comment. Body carries `text` and `visibility` (`public` or `internal-team`).
-|`/api/1/portal/issues/{issueKey}/share`         |POST        |Adds one or more identities of the same tenant to the issue's shared-with list.
-|`/api/1/portal/issues/{issueKey}/share/{id}`    |DELETE      |Revokes a previously granted share.
-|`/api/1/portal/issues/{issueKey}/watch`         |POST        |Subscribes the calling identity to the issue's notifications.
-|`/api/1/portal/issues/{issueKey}/watch`         |DELETE      |Unsubscribes the calling identity.
-|`/api/1/portal/issues/{issueKey}/accept`        |POST        |Accepts a proposed resolution. Idempotent — repeated calls have no further effect on a closed issue.
-|`/api/1/portal/issues/{issueKey}/reject`        |POST        |Rejects a proposed resolution. Body must include a `reason`. Returns the issue to *In Progress*.
-|`/api/1/portal/issues/{issueKey}/attachments`   |POST        |Uploads a `FileReference` against the issue. Multipart/form-data.
+|Endpoint                                      |HTTP Method |Description
+|----------------------------------------------|------------|------------------------------------------------------------
+|`/api/1/portal/request-types`                 |GET         |Lists the request types visible to the calling identity, including their templates.
+|`/api/1/portal/issues`                        |GET         |Lists issues visible to the calling identity. Supports `scope=mine\|org`, status filters, and full-text search.
+|`/api/1/portal/issues`                        |POST        |Creates a new issue. Body must include `requestTypeKey`, optional `templateKey`, `title`, and the form payload.
+|`/api/1/portal/issues/{issueKey}`             |GET         |Retrieves the issue projection — metadata, participants, description, comments, history, attachments.
+|`/api/1/portal/issues/{issueKey}/comments`    |POST        |Adds a comment. Body carries `text` and `visibility` (`public` or `internal-team`).
+|`/api/1/portal/issues/{issueKey}/share`       |POST        |Adds one or more identities of the same tenant to the issue's shared-with list.
+|`/api/1/portal/issues/{issueKey}/share/{id}`  |DELETE      |Revokes a previously granted share.
+|`/api/1/portal/issues/{issueKey}/watch`       |POST        |Subscribes the calling identity to the issue's notifications.
+|`/api/1/portal/issues/{issueKey}/watch`       |DELETE      |Unsubscribes the calling identity.
+|`/api/1/portal/issues/{issueKey}/accept`      |POST        |Accepts a proposed resolution. Idempotent — repeated calls have no further effect on a closed issue.
+|`/api/1/portal/issues/{issueKey}/reject`      |POST        |Rejects a proposed resolution. Body must include a `reason`. Returns the issue to *In Progress*.
+|`/api/1/portal/issues/{issueKey}/attachments` |POST        |Uploads a `FileReference` against the issue. Multipart/form-data.
 
 Standard error responses include `400 Bad Request` for validation errors (e.g., missing required form fields), `401 Unauthorized` for missing authentication, `403 Forbidden` for insufficient permissions or for cross-tenant share attempts, `404 Not Found` if the issue or request type does not exist or is not visible to the caller, and `409 Conflict` when an action collides with the current issue state (e.g., accepting a resolution that has not been proposed). A successful creation (POST) is acknowledged with `201 Created`; a successful state-changing action without a body returns `204 No Content`.
 
@@ -533,19 +533,19 @@ The portal uses an event-driven architecture model to communicate state changes 
 
 The following events are published by the `PortalManager`:
 
-|Event Name                    |Description
-|------------------------------|--------------------------------------------------------------------------------
-|`IssueCreated`               |A new issue has been submitted from the portal.
-|`IssueUpdated`               |The portal-visible projection of an issue changed — state, priority, assignee, or core metadata.
-|`IssueCommented`             |A comment was added (carries the visibility flag of the comment).
-|`IssueShared`                |One or more identities were added to an issue's shared-with list.
-|`IssueUnshared`              |An identity's share access was revoked.
-|`IssueWatched`               |An identity subscribed to an issue's notifications.
-|`IssueUnwatched`             |An identity unsubscribed from an issue's notifications.
-|`IssueResolutionProposed`    |The service team proposed a resolution; the requester is asked to confirm.
-|`IssueResolutionAccepted`    |The requester accepted a proposed resolution; the issue is closing.
-|`IssueResolutionRejected`    |The requester rejected a proposed resolution; the issue returns to *In Progress*.
-|`IssueClosed`                |The issue has been closed — by acceptance, by timeout, or administratively.
+|Event Name                |Description
+|--------------------------|--------------------------------------------------------------------------------
+|`IssueCreated`            |A new issue has been submitted from the portal.
+|`IssueUpdated`            |The portal-visible projection of an issue changed — state, priority, assignee, or core metadata.
+|`IssueCommented`          |A comment was added (carries the visibility flag of the comment).
+|`IssueShared`             |One or more identities were added to an issue's shared-with list.
+|`IssueUnshared`           |An identity's share access was revoked.
+|`IssueWatched`            |An identity subscribed to an issue's notifications.
+|`IssueUnwatched`          |An identity unsubscribed from an issue's notifications.
+|`IssueResolutionProposed` |The service team proposed a resolution; the requester is asked to confirm.
+|`IssueResolutionAccepted` |The requester accepted a proposed resolution; the issue is closing.
+|`IssueResolutionRejected` |The requester rejected a proposed resolution; the issue returns to *In Progress*.
+|`IssueClosed`             |The issue has been closed — by acceptance, by timeout, or administratively.
 
 The event payload includes:
 - The unique issue key
@@ -597,17 +597,17 @@ A user sees an issue when **any** of the following holds:
 
 The granular permissions specific to the portal are:
 
-|Permission                          |Description
-|------------------------------------|---------------------------------------------------------------------------------
-|`portal_request_type_view`          |Allows seeing a request type and its templates in the catalog.
-|`portal_issue_create`              |Allows submitting a new issue against a visible request type.
-|`portal_issue_view_own`            |Grants access to issues where the user is requester, watcher, or shared-with.
-|`portal_org_issues_view`           |Grants access to all issues in the user's tenant within a given workspace.
-|`portal_issue_comment`             |Allows posting a comment with `visibility=public`.
-|`portal_issue_comment_internal`    |Allows posting a comment with `visibility=internal-team`.
-|`portal_issue_share`               |Allows adding identities of the same tenant to an issue's shared-with list.
-|`portal_issue_watch`               |Allows subscribing/unsubscribing self to issue notifications.
-|`portal_issue_resolution_accept`   |Allows accepting or rejecting a proposed resolution. Implicitly held by the requester.
+|Permission                       |Description
+|---------------------------------|---------------------------------------------------------------------------------
+|`portal_request_type_view`       |Allows seeing a request type and its templates in the catalog.
+|`portal_issue_create`            |Allows submitting a new issue against a visible request type.
+|`portal_issue_view_own`          |Grants access to issues where the user is requester, watcher, or shared-with.
+|`portal_org_issues_view`         |Grants access to all issues in the user's tenant within a given workspace.
+|`portal_issue_comment`           |Allows posting a comment with `visibility=public`.
+|`portal_issue_comment_internal`  |Allows posting a comment with `visibility=internal-team`.
+|`portal_issue_share`             |Allows adding identities of the same tenant to an issue's shared-with list.
+|`portal_issue_watch`             |Allows subscribing/unsubscribing self to issue notifications.
+|`portal_issue_resolution_accept` |Allows accepting or rejecting a proposed resolution. Implicitly held by the requester.
 
 These permissions are bundled into logical policies that represent typical end-user roles:
 
@@ -633,11 +633,11 @@ An **organization** (`Organization`, maintained under *Settings → User managem
 administrators) is a circle of tenants, groups and single accounts. An account belongs to it when it
 is named, when its tenant is, or when one of its groups is.
 
-| Target       | Offered to the sharer                              | Reaches |
-|--------------|----------------------------------------------------|---------|
-| Account      | own tenant and own organizations                   | that account |
-| Group        | groups the sharer is a member of                   | members of the same tenant as the requester or of a common organization |
-| Organization | organizations the sharer belongs to                | everybody who belongs to it, across tenants |
+|Target       |Offered to the sharer               |Reaches
+|-------------|------------------------------------|---------
+|Account      |own tenant and own organizations    |that account
+|Group        |groups the sharer is a member of    |members of the same tenant as the requester or of a common organization
+|Organization |organizations the sharer belongs to |everybody who belongs to it, across tenants
 
 Administrators are offered every target. Shares with groups and organizations are
 `ObjectAudienceShare` rows; membership is asked whenever the request is read, and security levels
@@ -654,4 +654,4 @@ service team, and nothing is pinned.
 
 The lists of the portal open an issue in an extra large dialog (`portal-issue-modal`), which shows `/issues/{key}/preview`: the content of the issue page with its properties in a second column. The page `/issues/{key}` carries them in the property pane, in sections as beside an object in KleeneStar: details, people (assignee, requester, watchers) and sharing with its *Share* button.
 
-The *…* menu of the headline holds *Change visibility* and *Delete*. Only the requester deletes a request (`IPortalManager.DeleteIssue`); an issue with sub-objects cannot be deleted.
+The *…* menu of the headline holds *Change visibility* and *Delete*. Only the requester deletes a request (`IPortalManager.DeleteIssue`); an issue with sub-objects cannot be deleted (409).

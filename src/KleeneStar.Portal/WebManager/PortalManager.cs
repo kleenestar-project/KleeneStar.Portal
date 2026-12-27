@@ -407,6 +407,14 @@ namespace KleeneStar.Portal.WebManager
                 var form = string.IsNullOrWhiteSpace(templateKey) || serviceRequest is not null
                     ? null
                     : context.Templates.FirstOrDefault(f => string.Equals(Slug(f.Name), Slug(templateKey), StringComparison.OrdinalIgnoreCase));
+
+                // a named template that is gone (archived, deleted, not offered to the caller)
+                // must not turn into a blank request without its fields and security level
+                if (!string.IsNullOrWhiteSpace(templateKey) && serviceRequest is null && form is null)
+                {
+                    throw new InvalidOperationException($"Template '{templateKey}' not found.");
+                }
+
                 var presets = serviceRequest is null
                     ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                     : new Dictionary<string, string>(CoreHub.TemplateManager.GetPresets(serviceRequest.Id), StringComparer.OrdinalIgnoreCase);
@@ -428,6 +436,13 @@ namespace KleeneStar.Portal.WebManager
                 if (definition.PriorityMode is PortalFieldSetting.Hidden or PortalFieldSetting.ReadOnly)
                 {
                     priority = null;
+                }
+                else if (definition.PriorityMode == PortalFieldSetting.Required
+                    && string.IsNullOrWhiteSpace(priority)
+                    && ResolvePriority(cls.Id, null) is not null)
+                {
+                    // a class without priorities offers no choice, so none can be demanded
+                    throw new PortalConflictException("kleenestar.portal:create.refused.required");
                 }
 
                 TakeOver(definition, values, presets);
@@ -615,6 +630,7 @@ namespace KleeneStar.Portal.WebManager
         /// <param name="issueKey">The issue key.</param>
         /// <returns><see langword="false"/> for an issue the caller does not see.</returns>
         /// <exception cref="PortalForbiddenException">The caller is not the requester.</exception>
+        /// <exception cref="PortalConflictException">The issue has sub-objects.</exception>
         public bool DeleteIssue(string issueKey)
         {
             var viewer = Viewer.Resolve(null);
@@ -634,7 +650,14 @@ namespace KleeneStar.Portal.WebManager
             // workspace, so the manager's read would not find their own request
             using (CoreHub.SecurityLevelManager.BeginUnrestricted())
             {
-                CoreHub.ObjectManager.Remove(entity.Id);
+                try
+                {
+                    CoreHub.ObjectManager.Remove(entity.Id);
+                }
+                catch (HierarchyConflictException)
+                {
+                    throw new PortalConflictException("kleenestar.portal:delete.refused.children");
+                }
             }
 
             return true;

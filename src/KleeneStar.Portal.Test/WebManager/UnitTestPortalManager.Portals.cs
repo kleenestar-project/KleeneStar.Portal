@@ -93,6 +93,101 @@ namespace KleeneStar.Portal.Test.WebManager
         }
 
         /// <summary>
+        /// A required urgency is refused when it is missing, whatever the preset says.
+        /// </summary>
+        [Fact]
+        public void CreateIssue_RefusesAMissingRequiredPriority()
+        {
+            var connectionString = nameof(CreateIssue_RefusesAMissingRequiredPriority);
+            var manager = Seed(connectionString);
+            Configure(connectionString, SeedServiceRequest(connectionString, "Laptop"), null, ("Priority", PortalFieldSetting.Required));
+
+            using var scope = ActAs(ActingIdentityId);
+
+            Assert.Throws<PortalConflictException>(() => manager.CreateIssue("sd-incident", "laptop", "My laptop", null, null));
+            Assert.Equal("P1", manager.CreateIssue("sd-incident", "laptop", "My laptop", null, "P1").Priority);
+        }
+
+        /// <summary>
+        /// A template that is no longer offered is not replaced by a blank request.
+        /// </summary>
+        [Fact]
+        public void CreateIssue_RefusesAnUnavailableTemplate()
+        {
+            var connectionString = nameof(CreateIssue_RefusesAnUnavailableTemplate);
+            var manager = Seed(connectionString);
+            SeedServiceRequest(connectionString, "Retired", TemplateState.Archived);
+
+            using var scope = ActAs(ActingIdentityId);
+
+            Assert.Throws<InvalidOperationException>(() => manager.CreateIssue("sd-incident", "retired", "My laptop", null, null));
+            Assert.Throws<InvalidOperationException>(() => manager.CreateIssue("sd-incident", "unknown", "My laptop", null, null));
+        }
+
+        /// <summary>
+        /// A request with sub-objects is refused as a conflict and stays.
+        /// </summary>
+        [Fact]
+        public void DeleteIssue_RefusesAnIssueWithSubObjects()
+        {
+            var connectionString = nameof(DeleteIssue_RefusesAnIssueWithSubObjects);
+            var manager = Seed(connectionString);
+
+            using (var db = PortalHubFixture.CreateDbContext(connectionString))
+            {
+                var parent = db.Objects.Single(x => x.Key == "SD-1");
+                db.Objects.Single(x => x.Key == "SD-3").ParentId = parent.Id;
+                db.SaveChanges();
+            }
+
+            using var scope = ActAs(ActingIdentityId);
+
+            Assert.Throws<PortalConflictException>(() => manager.DeleteIssue("SD-1"));
+            Assert.NotNull(manager.GetIssue("SD-1"));
+        }
+
+        /// <summary>
+        /// An optional field that is not sent keeps its preset, one sent empty loses it.
+        /// </summary>
+        [Theory]
+        [InlineData(null, "X200")]
+        [InlineData("", null)]
+        [InlineData("T14", "T14")]
+        public void CreateIssue_KeepsThePresetOfAFieldThatIsNotSent(string? sent, string? expected)
+        {
+            var connectionString = nameof(CreateIssue_KeepsThePresetOfAFieldThatIsNotSent) + (sent ?? "none");
+            var manager = Seed(connectionString);
+            var templateId = SeedServiceRequest(connectionString, "Laptop");
+            var fieldId = Guid.NewGuid();
+            Configure(connectionString, templateId, null, ("Model", PortalFieldSetting.Optional));
+
+            using (var db = PortalHubFixture.CreateDbContext(connectionString))
+            {
+                db.Fields.Add(new Field
+                {
+                    Id = fieldId,
+                    Name = "Model",
+                    ClassId = IncidentClassId,
+                    FieldType = FieldType.Text,
+                    State = FieldState.Active,
+                    Created = DateTime.UtcNow,
+                    Updated = DateTime.UtcNow
+                });
+                db.Templates.Single(x => x.Id == templateId).Presets = """{"Model":"X200"}""";
+                db.SaveChanges();
+            }
+
+            using var scope = ActAs(ActingIdentityId);
+            var values = sent is null ? null : new Dictionary<string, string> { ["Model"] = sent };
+            var issue = manager.CreateIssue("sd-incident", "laptop", "My laptop", null, null, values: values);
+
+            using var check = PortalHubFixture.CreateDbContext(connectionString);
+            var objectId = check.Objects.Single(x => x.Key == issue.Key).Id;
+
+            Assert.Equal(expected, check.Values.SingleOrDefault(x => x.ObjectId == objectId && x.FieldId == fieldId)?.Data);
+        }
+
+        /// <summary>
         /// Portals are managed by administrators only.
         /// </summary>
         [Fact]
