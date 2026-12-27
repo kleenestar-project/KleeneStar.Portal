@@ -44,6 +44,8 @@ namespace KleeneStar.Portal.Test
             ("_insightViewTypeManager", typeof(InsightViewTypeManager)),
             ("_dashboardWidgetManager", typeof(DashboardWidgetManager)),
             ("_objectExportManager", typeof(ObjectExportManager)),
+            ("_importSourceManager", typeof(ImportSourceManager)),
+            ("_importManager", typeof(ImportManager)),
             ("_notificationMailManager", typeof(NotificationMailManager)),
             ("_hierarchyRuleManager", typeof(HierarchyRuleManager)),
             ("_databaseSeedManager", typeof(DatabaseSeedManager)),
