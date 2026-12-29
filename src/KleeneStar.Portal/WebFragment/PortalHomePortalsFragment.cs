@@ -62,7 +62,7 @@ namespace KleeneStar.Portal.WebFragment
                     // a veil of the page colour keeps the text readable on any picture, in every theme
                     card.Styles =
                     [
-                        "background-image: linear-gradient(color-mix(in srgb, var(--bs-body-bg) 72%, transparent), var(--bs-body-bg) 92%), "
+                        "background-image: linear-gradient(color-mix(in srgb, var(--wx-body-bg) 72%, transparent), var(--wx-body-bg) 92%), "
                             + $"url('{picture.Replace("'", "%27")}');",
                         "background-size: cover;",
                         "background-position: center;"
