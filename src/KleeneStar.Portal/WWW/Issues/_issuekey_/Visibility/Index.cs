@@ -24,7 +24,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Visibility
     /// form submits by <c>POST</c> only. Whether the caller may change it is the manager's
     /// question; a caller who may not is refused by the endpoint.
     /// </remarks>
-    [WebIcon<IssueIcon>]
+    [WebIcon<IconEye>]
     [Scope<IScopePortal>]
     public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {

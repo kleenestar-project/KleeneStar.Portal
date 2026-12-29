@@ -4,13 +4,14 @@ using KleeneStar.Portal.WebScope;
 using WebExpress.WebApp.WebPage;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebPage;
+using WebExpress.WebUI.WebIcon;
 
 namespace KleeneStar.Portal.WWW.NewRequest
 {
     /// <summary>
     /// The wizard for a new request; its content is the wizard fragment scoped to this page.
     /// </summary>
-    [WebIcon<RequestTypeIcon>]
+    [WebIcon<IconPlus>]
     [Title("kleenestar.portal:types.picker.title")]
     [Scope<IScopePortal>]
     public sealed class Index : IPage<VisualTreePortal>, IScopePortal

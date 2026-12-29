@@ -22,7 +22,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Accept
     /// The page lives at <c>/portal/issues/{key}/accept</c>; the concept document
     /// abbreviates the path to <c>/t/{key}/accept</c>.
     /// </remarks>
-    [WebIcon<IssueIcon>]
+    [WebIcon<IconCheck>]
     [Scope<IScopePortal>]
     public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {

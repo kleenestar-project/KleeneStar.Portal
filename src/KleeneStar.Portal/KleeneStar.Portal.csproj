@@ -42,6 +42,13 @@
 		</EmbeddedResource>
 	</ItemGroup>
 
+	<!-- a dialog shows the icon of the page it loads in both applications -->
+	<ItemGroup>
+		<EmbeddedResource Include="..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\js\kleenestar.core.modal.icon.js">
+			<LogicalName>$(MSBuildProjectName).Assets.js\%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
+
 	<ItemGroup>
 		<EmbeddedResource Include="Internationalization\de" />
 		<EmbeddedResource Include="Internationalization\en" />

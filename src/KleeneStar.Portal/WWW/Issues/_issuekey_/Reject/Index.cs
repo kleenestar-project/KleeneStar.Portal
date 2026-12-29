@@ -21,7 +21,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Reject
     /// The page lives at <c>/portal/issues/{key}/reject</c>; the concept document
     /// abbreviates the path to <c>/t/{key}/reject</c>.
     /// </remarks>
-    [WebIcon<IssueIcon>]
+    [WebIcon<IconBan>]
     [Scope<IScopePortal>]
     public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {

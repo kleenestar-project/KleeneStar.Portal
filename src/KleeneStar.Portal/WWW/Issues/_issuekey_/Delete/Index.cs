@@ -20,7 +20,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Delete
     /// <summary>
     /// The dialog that asks before a requester deletes their issue.
     /// </summary>
-    [WebIcon<IssueIcon>]
+    [WebIcon<IconTrash>]
     [Scope<IScopePortal>]
     public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {

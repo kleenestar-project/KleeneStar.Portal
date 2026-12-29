@@ -29,7 +29,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Share
     /// uses <c>issues</c> as the directory token (see the detail page at
     /// <c>WWW/Issues/_issuekey_/Index.cs</c>).
     /// </remarks>
-    [WebIcon<IssueIcon>]
+    [WebIcon<IconShareNodes>]
     [Scope<IScopePortal>]
     public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {
