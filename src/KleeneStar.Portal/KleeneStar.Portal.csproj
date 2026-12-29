@@ -18,6 +18,20 @@
 		</EmbeddedResource>
 	</ItemGroup>
 
+	<!-- the portal signs in at the core's endpoint; the question for the second factor is the
+	     core's too, served from this plugin because includes belong to one application -->
+	<ItemGroup>
+		<EmbeddedResource Include="..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\js\kleenestar.core.secondfactor*.js">
+			<LogicalName>$(MSBuildProjectName).Assets.js\%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\js\i18n\*.js">
+			<LogicalName>$(MSBuildProjectName).Assets.js\i18n\core\%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\css\kleenestar.secondfactor.css">
+			<LogicalName>$(MSBuildProjectName).Assets.css\%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
+
 	<ItemGroup>
 		<EmbeddedResource Include="Internationalization\de" />
 		<EmbeddedResource Include="Internationalization\en" />

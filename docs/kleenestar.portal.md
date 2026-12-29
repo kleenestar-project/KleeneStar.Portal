@@ -217,7 +217,7 @@ These mockups serve as a blueprint for the final design and specify navigation, 
 
 ### Portal Login (Page)
 
-The portal entry point is a focused login screen. It supports password-based authentication for accounts owned by the portal and federated sign-in via the tenant's configured SSO providers (typically Microsoft and Google). A "stay signed in" option and a password reset link complete the standard set. The page is intentionally free of operator-side branding or navigation — a customer arriving at the portal must perceive it as their service portal, not as a back-office tool.
+The portal entry point is a focused login screen. It supports password-based authentication for accounts owned by the portal and federated sign-in via the tenant's configured SSO providers (typically Microsoft and Google). A "stay signed in" option and a password reset link complete the standard set. An account with a second factor is asked for its code in a dialog, the same as in the core (`KleeneStar.Core/docs/kleenestar.authentication.md`). The page is intentionally free of operator-side branding or navigation — a customer arriving at the portal must perceive it as their service portal, not as a back-office tool.
 
 ```
 ╔PortalLoginPage═══════════════════════════════════════════════════════════════════════╗
