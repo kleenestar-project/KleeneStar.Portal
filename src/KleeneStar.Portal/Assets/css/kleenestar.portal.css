@@ -180,7 +180,8 @@
     overflow: hidden;
     border-radius: 50%;
     background: color-mix(in srgb, var(--wx-primary) 18%, transparent);
-    color: var(--wx-primary);
+    /* the primary color itself does not read on its own tint */
+    color: var(--wx-primary-text-emphasis, var(--wx-primary));
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.02em;

@@ -47,6 +47,8 @@ namespace KleeneStar.Portal.WWW.Api._1_.RequestWizard
         /// <returns>The markup of the step.</returns>
         private static IResponse Choices(IRequest request, string portalKey, string selected)
         {
+            FormPartIds.Begin(1);
+
             var renderContext = new RenderControlFormContext(null, null, request as Request, null);
             var (tiles, value) = RequestWizardChoices.Create(request, portalKey, selected);
 
@@ -95,6 +97,9 @@ namespace KleeneStar.Portal.WWW.Api._1_.RequestWizard
             // what was entered for the same choice wins over the presets, so going back and
             // forth keeps it
             var entered = string.Equals(Value(Context), choice, StringComparison.Ordinal);
+
+            FormPartIds.Begin(2);
+
             var renderContext = new RenderControlFormContext(null, null, request as Request, null);
             var priorities = _portalManager.GetPriorities(requestType.ClassId);
 
