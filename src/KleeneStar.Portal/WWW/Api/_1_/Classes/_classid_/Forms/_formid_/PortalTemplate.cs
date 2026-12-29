@@ -16,6 +16,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Classes._classid_.Forms._formid_
     /// </summary>
     [Title("kleenestar.portal:api.admin.form.portaltemplate.title")]
     [Cache]
+    [WriteScope(Model.Entities.AccessTokenScope.WriteForms)]
     public sealed class PortalTemplate : IRestApi
     {
         private static IPortalManager _portalManager => PortalHub.PortalManager;

@@ -1,3 +1,4 @@
+using KleeneStar.Core.WebAttribute;
 using KleeneStar.Core.WebRestApi;
 using KleeneStar.Portal.WebDomain;
 using KleeneStar.Portal.WebManager;
@@ -20,6 +21,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
     /// </remarks>
     [Title("kleenestar.portal:api.issue.accept.title")]
     [Cache]
+    [WriteScope(Model.Entities.AccessTokenScope.WriteTickets)]
     public sealed class Accept : IRestApi
     {
         /// <summary>

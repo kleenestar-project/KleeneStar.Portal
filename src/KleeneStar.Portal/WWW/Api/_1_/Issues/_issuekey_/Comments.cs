@@ -1,3 +1,4 @@
+using KleeneStar.Core.WebAttribute;
 using KleeneStar.Core.WebRestApi;
 using KleeneStar.Model.Entities;
 using KleeneStar.Portal.WebManager;
@@ -23,6 +24,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
     /// </remarks>
     [Title("kleenestar.portal:api.issue.comments.title")]
     [Cache]
+    [WriteScope(AccessTokenScope.WriteTickets)]
     public sealed class Comments : IRestApi
     {
         /// <summary>

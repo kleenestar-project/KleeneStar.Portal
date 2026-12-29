@@ -1,3 +1,4 @@
+using KleeneStar.Core.WebAttribute;
 using KleeneStar.Core.WebPortal;
 using System.Text.Json.Serialization;
 using System.Text.Json;
@@ -37,6 +38,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
     /// </remarks>
     [Title("kleenestar.portal:api.issues.title")]
     [Cache]
+    [WriteScope(Model.Entities.AccessTokenScope.WriteTickets)]
     public sealed class Index : IRestApi
     {
         /// <summary>

@@ -1,3 +1,4 @@
+using KleeneStar.Core.WebAttribute;
 using KleeneStar.Portal.WebControl;
 using KleeneStar.Core.WebPortal;
 using KleeneStar.Core.WebControl;
@@ -23,6 +24,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.RequestWizard
     /// </summary>
     [Title("kleenestar.portal:api.requestwizard.title")]
     [Cache]
+    [WriteScope(AccessTokenScope.WriteTickets)]
     public sealed class Index : IRestApi
     {
         private const string Context = "wizardContext";

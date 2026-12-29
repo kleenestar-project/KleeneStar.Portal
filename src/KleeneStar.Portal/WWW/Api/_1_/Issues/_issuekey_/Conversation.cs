@@ -1,4 +1,5 @@
 ﻿using KleeneStar.Core.WebRestApi;
+using KleeneStar.Core.WebAttribute;
 using KleeneStar.Model.Entities;
 using KleeneStar.Portal.WebDomain;
 using System;
@@ -14,6 +15,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
     [Title("kleenestar.portal:api.issue.comments.title")]
     [IncludeSubPaths(true)]
     [Cache]
+    [WriteScope(AccessTokenScope.WriteTickets)]
     public sealed class Conversation : RestApiObjectComment
     {
         /// <summary>

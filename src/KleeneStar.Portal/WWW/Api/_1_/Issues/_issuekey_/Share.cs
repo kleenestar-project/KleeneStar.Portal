@@ -1,3 +1,4 @@
+using KleeneStar.Core.WebAttribute;
 using KleeneStar.Core.WebRestApi;
 using KleeneStar.Portal.WebManager;
 using System;
@@ -25,6 +26,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
     /// </remarks>
     [Title("kleenestar.portal:api.issue.share.title")]
     [Cache]
+    [WriteScope(Model.Entities.AccessTokenScope.WriteTickets)]
     public sealed class Share : IRestApi
     {
         /// <summary>

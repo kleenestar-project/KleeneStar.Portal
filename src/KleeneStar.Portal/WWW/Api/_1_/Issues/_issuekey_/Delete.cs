@@ -1,4 +1,5 @@
 ﻿using KleeneStar.Core.WebRestApi;
+using KleeneStar.Core.WebAttribute;
 using KleeneStar.Portal.WebManager;
 using System;
 using WebExpress.WebCore.WebAttribute;
@@ -12,6 +13,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
     /// </summary>
     [Title("kleenestar.portal:api.issue.delete.title")]
     [Cache]
+    [WriteScope(Model.Entities.AccessTokenScope.WriteTickets)]
     public sealed class Delete : IRestApi
     {
         private static IPortalManager _portalManager => PortalHub.PortalManager;
