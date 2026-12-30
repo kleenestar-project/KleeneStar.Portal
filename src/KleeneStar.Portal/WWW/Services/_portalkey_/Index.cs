@@ -63,7 +63,7 @@ namespace KleeneStar.Portal.WWW.Services._portalkey_
             {
                 panel.AddPrimary(new ControlContent()
                 {
-                    Content = _ => ProseText.ToDocument(portal.Description),
+                    Content = _ => ObjectReferences.ToLinks(ProseText.ToDocument(portal.Description)),
                     Format = _ => TypeFormatContent.RichText
                 });
             }

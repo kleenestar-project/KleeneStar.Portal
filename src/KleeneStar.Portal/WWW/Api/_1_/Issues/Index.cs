@@ -184,7 +184,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
             var data = new Dictionary<string, string>
             {
                 ["title"] = template?.Summary ?? string.Empty,
-                ["description"] = ProseText.ToDocument(template?.Details) ?? string.Empty,
+                ["description"] = ObjectReferences.ToLinks(ProseText.ToDocument(template?.Details)) ?? string.Empty,
                 ["priority"] = priority ?? string.Empty,
                 ["audience"] = "organization"
             };

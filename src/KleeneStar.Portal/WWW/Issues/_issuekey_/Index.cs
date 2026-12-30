@@ -453,7 +453,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
             // is handed to the framework's reading view rather than printed as text
             main(new ControlContent()
             {
-                Content = _ => ProseText.ToDocument(issue.Description),
+                Content = _ => ObjectReferences.ToLinks(ProseText.ToDocument(issue.Description)),
                 Format = _ => TypeFormatContent.RichText,
                 Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.None, PropertySpacing.Space.None, PropertySpacing.Space.Three, PropertySpacing.Space.None)
             });

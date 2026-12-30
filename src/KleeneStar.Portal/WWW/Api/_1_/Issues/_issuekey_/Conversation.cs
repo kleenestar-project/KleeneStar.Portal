@@ -1,4 +1,5 @@
-﻿using KleeneStar.Core.WebRestApi;
+﻿using KleeneStar.Core.WebControl;
+using KleeneStar.Core.WebRestApi;
 using KleeneStar.Core.WebAttribute;
 using KleeneStar.Model.Entities;
 using KleeneStar.Portal.WebDomain;
@@ -66,6 +67,15 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
         protected override bool MayChange(Comment comment, IRequest request)
         {
             return Thread(request) is { ReadOnly: false } thread && thread.ObjectId == comment.ObjectId && thread.CallerId == comment.AuthorId;
+        }
+
+        /// <summary>
+        /// Returns the body of a comment. The add-ons of the core's editor are unknown in the
+        /// portal, so an object a comment references is told by its key.
+        /// </summary>
+        protected override string BodyOf(Comment comment)
+        {
+            return ObjectReferences.ToLinks(base.BodyOf(comment));
         }
 
         /// <summary>
