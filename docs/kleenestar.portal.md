@@ -54,7 +54,7 @@ The state diagram describes only the portal-visible projection. Operator-side tr
 
 ## Data Model
 
-The portal does not introduce a new data root. It is a constrained view onto the existing **KleeneStar** Core data model. Each request type tile a customer sees is backed by a `Class` whose declaration enables portal visibility. Each issue is backed by an `Object` of that class. Templates are service requests (see below) and, beside them, forms flagged as portal template. Comments are `Comment` records, attachments are `FileReference` records, and status changes are `Version` records.
+The portal does not introduce a new data root. It is a constrained view onto the existing **KleeneStar** Core data model. Each request type tile a customer sees is backed by a `Class` whose declaration enables portal visibility. Each issue is backed by an `Object` of that class. Templates are service requests (see below) and, beside them, forms flagged as portal template. Comments are `Comment` records, attachments are `Attachment` records, and status changes are recorded as `Commit` records.
 
 The portal additionally relies on two relationship concepts that are layered on top of the core model via `Link`:
 
@@ -100,16 +100,18 @@ An issue the customer sees is therefore the tuple `(Object, Class, Workflow, Pri
 
 ## Software Architecture
 
+The class diagram of this chapter shows the design. The managers have the interfaces it names; the data types it draws as interfaces are plain entity classes of `KleeneStar.Model` in the code (`IClass` = `Class`, `IComment` = `Comment`, `IFileReference` = `Attachment`, `IGroup` = `Group`, `IObject` = `Object`, `IPermissionsProfile` = `PermissionAssignment`, `IPriority` = `Priority`, `IValue` = `Value`, `IVersion` = `Commit`, `IWorkflowState` = `Status`, `IWorkspace` = `Workspace`).
+
 The application's architecture follows the same modular, decoupled design used elsewhere in **KleeneStar**. At its core is the `PortalManager`, which is exclusively responsible for orchestrating the portal-visible projection of objects and the portal-specific concerns (request type catalog, sharing, watching, resolution acceptance). Through the `IPortalManager` interface, it exposes a controlled API to portal pages and to integrations.
 
-The `PortalManager` does not own the underlying data — issues are still `IObject` instances owned by the `ObjectManager`, classes by the `ClassManager`, comments by their respective managers, etc. Instead, the `PortalManager` composes these underlying managers into the portal-specific use cases:
+The `PortalManager` does not own the underlying data — issues are still `Object` entities owned by the `ObjectManager`, classes by the `ClassManager`, comments by their respective managers, etc. Instead, the `PortalManager` composes these underlying managers into the portal-specific use cases:
 
-- Resolving the **request type catalog** for the current identity by filtering `IClass` instances by their `PortalVisibility` flag and by the active workspace/tenant context.
-- Resolving the **template list** for a given request type by querying associated `IForm` instances flagged `PortalTemplate`.
+- Resolving the **request type catalog** for the current identity by filtering the classes by their flag `Class.PortalVisible` and by the active workspace/tenant context.
+- Resolving the **template list** for a given request type from the service requests of the class and from its forms flagged `Form.PortalTemplate`.
 - Building an **issue projection** for a given `IObject`, including the collapsed lifecycle state, the requester, the participants (shared, watching), and the visibility-filtered timeline of comments and versions.
 - Serving as the entry point for the portal-only mutations: `CreateIssue`, `AddComment`, `ShareIssue`, `Watch`, `Unwatch`, `AcceptResolution`, `RejectResolution`.
 
-For reactive, loosely coupled communication, the `PortalManager` provides the events `IssueCreated`, `IssueUpdated`, `IssueShared`, `IssueWatched`, `IssueUnwatched`, `IssueResolutionProposed`, `IssueResolutionAccepted`, `IssueResolutionRejected`, and `IssueClosed`. These events are exposed via the **WebExpress** `EventManager` so that notification subsystems, audit trails, and integrations can subscribe without coupling to the portal directly.
+For reactive, loosely coupled communication, the `PortalManager` provides the events `IssueCreated`, `IssueUpdated`, `IssueShared`, `IssueWatched`, `IssueUnwatched`, `IssueResolutionProposed`, `IssueResolutionAccepted`, `IssueResolutionRejected`, and `IssueClosed`. They are ordinary .NET events of `IPortalManager`, raised in the process that made the change.
 
 ```
 ╔KleeneStar.Portal═════════════════════════════════════════════════════════════════════╗
@@ -203,9 +205,9 @@ For reactive, loosely coupled communication, the `PortalManager` provides the ev
 
 The `PortalManager` is registered as an `IComponentManager` and is resolved through the `CoreHub` via the standard `ComponentHub.GetComponentManager<T>()` pattern (see `CLAUDE.md`). It is wired up in the `KleeneStarApplication` constructor alongside the other managers and exposes its facade on `CoreHub.Portal`.
 
-An issue is not a separate entity from `IObject` — it is the same entity, surfaced under a different vocabulary and enriched with portal-specific projections. The `IIssue` interface inherits from `IObject` defined in `KleeneStar.Core` and adds members that are only meaningful in the portal context: the collapsed `PortalState` (a projection of the underlying `IWorkflowState`), the resolved `Requester` and `Assignee`, the `SharedWith` and `Watchers` identity sets, and the navigation collections `Comments`, `History`, and `Attachments` that the core data model already links to `IObject` via `Comment`, `Version`, and `FileReference`. The concrete `Issue` class likewise inherits from `Object` and is constructed by the `PortalManager` from an existing `IObject` plus the portal-side enrichment data — no new persistence root is introduced.
+An issue is not a separate entity from `IObject` — it is the same entity, surfaced under a different vocabulary and enriched with portal-specific projections. The `IIssue` interface inherits from `IObject` defined in `KleeneStar.Core` and adds members that are only meaningful in the portal context: the collapsed `PortalState` (a projection of the category of its workflow state), the resolved `Requester` and `Assignee`, the `SharedWith` and `Watchers` identity sets, and the collections `Comments`, `History`, and `Attachments` that the core data model links to the object via `Comment`, `Commit`, and `Attachment`. The concrete `Issue` class likewise inherits from `Object` and is constructed by the `PortalManager` from an existing `IObject` plus the portal-side enrichment data — no new persistence root is introduced.
 
-A reverse index is maintained for issues to support full-text search across `Key`, `Summary`, `Description`, and the visible portion of comments. The index is segmented per tenant and per identity so that search results never leak across tenant boundaries or beyond what the calling identity is authorized to see.
+Issues are searched by the database, narrowed to what the calling identity may see; there is no search index beside it.
 
 Every relevant action is logged by the integrated audit system. Audit entries record the timestamp, the calling identity, the affected issue key, the action type, and — for sharing/watching/resolution-acceptance actions — the affected secondary identity. This is the same audit pipeline used by the operator WebApp; the portal does not maintain a separate trail.
 
@@ -491,18 +493,22 @@ The sitemap defines the hierarchical structure and navigation paths of the user 
 
 |Path                            |Page                  |Description
 |--------------------------------|----------------------|--------------------------------------------------------------
-|`/login`                        |Portal Login          |Authentication entry point with password and SSO flows.
+|`/session`                      |Portal Login          |Authentication entry point with password and SSO flows.
 |`/`                             |Portal Home           |Greeting, request-type catalog, recent issues of the user.
 |`/types/{requestTypeKey}`       |Template Picker       |Modal listing the templates of a request type, plus blank-request escape.
 |`/types/{requestTypeKey}/new`   |Create Issue          |Form for a blank request of the type.
-|`/types/{requestTypeKey}/new/{templateKey}`|Create Issue|The same form, opened on a service request or portal template.
-|`/servicerequests`              |Service Requests      |Maintenance of the service requests (class administrators).
+|`/types/{requestTypeKey}/new/{templateKey}`|Create Issue |The same form, opened on a service request or portal template.
 |`/mine`                         |My Issues             |Issues the user created or was added to.
 |`/org`                          |Organization Issues   |All issues in the user's tenant the active profile permits.
-|`/i/{issueKey}`                 |Issue Detail          |Drawer with description, history, composer, and side panel.
-|`/t/{issueKey}/share`           |Share Issue           |Modal for inviting additional identities of the same tenant.
-|`/t/{issueKey}/accept`          |Accept Resolution     |Idempotent route that accepts a proposed resolution and closes the issue.
-|`/t/{issueKey}/reject`          |Reject Resolution     |Modal for rejecting a proposed resolution with a mandatory reason.
+|`/issues/{issueKey}`            |Issue Detail          |Page with description, history, composer, and side panel; `/issues/{issueKey}/preview` is the same content for a dialog.
+|`/issues/{issueKey}/share`      |Share Issue           |Modal for inviting additional identities of the same tenant.
+|`/issues/{issueKey}/accept`     |Accept Resolution     |Idempotent route that accepts a proposed resolution and closes the issue.
+|`/issues/{issueKey}/reject`     |Reject Resolution     |Modal for rejecting a proposed resolution with a mandatory reason.
+|`/issues/{issueKey}/visibility` |Change Visibility     |Modal for restricting an issue to its participants.
+|`/issues/{issueKey}/delete`     |Delete Issue          |Modal for deleting one's own request.
+|`/services/{portalKey}`         |Service Portal        |The catalog of one service portal.
+|`/notifications`                |Notifications         |The notifications of the user.
+|`/profile`                      |Profile               |Settings of the user.
 
 ## API Interfaces (REST Endpoints)
 
@@ -510,28 +516,29 @@ For programmatic interaction, third-party integration, and automation, **KleeneS
 
 The portal is served via the following endpoints:
 
-|Endpoint                                      |HTTP Method |Description
-|----------------------------------------------|------------|------------------------------------------------------------
-|`/api/1/portal/request-types`                 |GET         |Lists the request types visible to the calling identity, including their templates.
-|`/api/1/portal/issues`                        |GET         |Lists issues visible to the calling identity. Supports `scope=mine\|org`, status filters, and full-text search.
-|`/api/1/portal/issues`                        |POST        |Creates a new issue. Body must include `requestTypeKey`, optional `templateKey`, `title`, and the form payload.
-|`/api/1/portal/issues/{issueKey}`             |GET         |Retrieves the issue projection — metadata, participants, description, comments, history, attachments.
-|`/api/1/portal/issues/{issueKey}/comments`    |POST        |Adds a comment. Body carries `text` and `visibility` (`public` or `internal-team`).
-|`/api/1/portal/issues/{issueKey}/share`       |POST        |Adds one or more identities of the same tenant to the issue's shared-with list.
-|`/api/1/portal/issues/{issueKey}/share/{id}`  |DELETE      |Revokes a previously granted share.
-|`/api/1/portal/issues/{issueKey}/watch`       |POST        |Subscribes the calling identity to the issue's notifications.
-|`/api/1/portal/issues/{issueKey}/watch`       |DELETE      |Unsubscribes the calling identity.
-|`/api/1/portal/issues/{issueKey}/accept`      |POST        |Accepts a proposed resolution. Idempotent — repeated calls have no further effect on a closed issue.
-|`/api/1/portal/issues/{issueKey}/reject`      |POST        |Rejects a proposed resolution. Body must include a `reason`. Returns the issue to *In Progress*.
-|`/api/1/portal/issues/{issueKey}/attachments` |POST        |Uploads a `FileReference` against the issue. Multipart/form-data.
+|Endpoint                                              |HTTP Method       |Description
+|------------------------------------------------------|------------------|-----------------------------------------------------------------------------------------------------
+|`/api/1/requesttypes`                                 |GET               |Lists the request types visible to the calling identity.
+|`/api/1/requesttemplates`                             |GET               |Lists the templates and service requests of a request type.
+|`/api/1/requestwizard`                                |POST              |The steps of the request wizard for a new issue.
+|`/api/1/issues`                                       |GET, POST         |Lists the issues visible to the calling identity; creates one.
+|`/api/1/issues/mine/table`, `/api/1/issues/org/table` |GET               |Rows of *My Issues* and *Organization Issues* with search, WQL and quickfilters.
+|`/api/1/issues/{issueKey}`                            |GET               |Retrieves the issue projection - metadata, participants, description, comments, history, attachments.
+|`/api/1/issues/{issueKey}/comments`, `…/conversation` |GET, POST         |The thread of an issue; `conversation` also changes and removes comments.
+|`/api/1/issues/{issueKey}/share`                      |GET, POST, DELETE |The participants of an issue; adds and revokes shares.
+|`/api/1/issues/{issueKey}/watch`                      |GET, POST, DELETE |Subscribes and unsubscribes the calling identity.
+|`/api/1/issues/{issueKey}/restrict`                   |GET, POST, DELETE |Restricts an issue to its participants and opens it again.
+|`/api/1/issues/{issueKey}/accept`                     |GET, POST         |Accepts a proposed resolution.
+|`/api/1/issues/{issueKey}/reject`                     |GET, POST         |Rejects a proposed resolution with a reason.
+|`/api/1/issues/{issueKey}/delete`                     |GET, POST         |Deletes one's own request.
 
 Standard error responses include `400 Bad Request` for validation errors (e.g., missing required form fields), `401 Unauthorized` for missing authentication, `403 Forbidden` for insufficient permissions or for cross-tenant share attempts, `404 Not Found` if the issue or request type does not exist or is not visible to the caller, and `409 Conflict` when an action collides with the current issue state (e.g., accepting a resolution that has not been proposed). A successful creation (POST) is acknowledged with `201 Created`; a successful state-changing action without a body returns `204 No Content`.
 
 ## Portal Events
 
-The portal uses an event-driven architecture model to communicate state changes transparently and reactively. Events are published via the **WebExpress** `EventManager`, which acts as the central event backbone. Notification subsystems, audit pipelines, and external integrations subscribe to relevant changes without coupling to the `PortalManager`.
+The `PortalManager` announces changes as ordinary .NET events of its interface `IPortalManager`. They are raised in the process that made the change; other processes and external systems do not receive them.
 
-The following events are published by the `PortalManager`:
+The events are:
 
 |Event Name                |Description
 |--------------------------|--------------------------------------------------------------------------------
@@ -595,7 +602,7 @@ A user sees an issue when **any** of the following holds:
 2. They are listed in `SharedWith`, **or**
 3. Their group profile grants `portal_org_issues_view` for the workspace, **and** the issue belongs to their tenant.
 
-The granular permissions specific to the portal are:
+The granular permissions specific to the portal are planned, not implemented:
 
 |Permission                       |Description
 |---------------------------------|---------------------------------------------------------------------------------
@@ -609,7 +616,7 @@ The granular permissions specific to the portal are:
 |`portal_issue_watch`             |Allows subscribing/unsubscribing self to issue notifications.
 |`portal_issue_resolution_accept` |Allows accepting or rejecting a proposed resolution. Implicitly held by the requester.
 
-These permissions are bundled into logical policies that represent typical end-user roles:
+They will be bundled into policies that represent typical end-user roles, planned as well:
 
 |Policy                       |Description                                                          |Included Permissions
 |-----------------------------|----------------------------------------------------------------------|-------------------------
@@ -617,7 +624,7 @@ These permissions are bundled into logical policies that represent typical end-u
 |`portal_org_observer_policy` |Read-only access to all issues in the user's tenant.                 |`portal_request_type_view`, `portal_issue_view_own`, `portal_org_issues_view`, `portal_issue_watch`
 |`portal_org_lead_policy`     |Tenant-side leadership: read-all and the ability to comment publicly. |`portal_request_type_view`, `portal_issue_view_own`, `portal_org_issues_view`, `portal_issue_comment`, `portal_issue_share`, `portal_issue_watch`
 
-The internal-team comment permission (`portal_issue_comment_internal`) is intentionally not part of any portal policy — it is granted to service-team groups via operator-side policies and surfaces in the portal composer only when the calling identity holds it.
+The internal-team comment permission (`portal_issue_comment_internal`) will intentionally not be part of any portal policy — it is granted to service-team groups via operator-side policies and surfaces in the portal composer only when the calling identity holds it.
 
 ## Conclusion
 
