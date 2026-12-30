@@ -32,6 +32,13 @@
 		</EmbeddedResource>
 	</ItemGroup>
 
+	<!-- so are the identity providers the sign-in offers when the installation accepts no other -->
+	<ItemGroup>
+		<EmbeddedResource Include="..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\js\kleenestar.core.signin.js">
+			<LogicalName>$(MSBuildProjectName).Assets.js\%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
+
 	<!-- keyboard, names and contrast are the same question in both applications -->
 	<ItemGroup>
 		<EmbeddedResource Include="..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\js\kleenestar.core.accessibility.js">
