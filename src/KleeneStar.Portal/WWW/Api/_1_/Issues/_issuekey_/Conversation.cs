@@ -49,7 +49,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
         /// </summary>
         protected override bool MayWriteInternal(Guid objectId, IRequest request)
         {
-            return Thread(request) is { } thread && thread.ObjectId == objectId && thread.MayWriteInternal;
+            return Thread(request) is { ReadOnly: false } thread && thread.ObjectId == objectId && thread.MayWriteInternal;
         }
 
         /// <summary>
@@ -57,7 +57,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
         /// </summary>
         protected override bool MayCommentOn(Guid objectId, IRequest request)
         {
-            return Thread(request)?.ObjectId == objectId;
+            return Thread(request) is { ReadOnly: false } thread && thread.ObjectId == objectId;
         }
 
         /// <summary>
@@ -65,7 +65,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
         /// </summary>
         protected override bool MayChange(Comment comment, IRequest request)
         {
-            return Thread(request) is { } thread && thread.ObjectId == comment.ObjectId && thread.CallerId == comment.AuthorId;
+            return Thread(request) is { ReadOnly: false } thread && thread.ObjectId == comment.ObjectId && thread.CallerId == comment.AuthorId;
         }
 
         /// <summary>

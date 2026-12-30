@@ -128,5 +128,38 @@ namespace KleeneStar.Portal.Test.WebManager
                 Assert.False(manager.GetCapabilities("SD-1").CanComment);
             }
         }
+
+        /// <summary>
+        /// Verifies that a request of an archived workspace is still read, but takes neither a
+        /// comment nor a sharing, and that the workspace offers no request types any more.
+        /// </summary>
+        [Fact]
+        public void ArchivedWorkspace_IsReadOnly()
+        {
+            var connectionString = nameof(ArchivedWorkspace_IsReadOnly);
+            var manager = Seed(connectionString);
+
+            using var scope = ActAs(ActingIdentityId);
+
+            Assert.NotNull(manager.GetRequestType("sd-incident"));
+
+            var workspace = CoreHub.WorkspaceManager.GetWorkspace(WorkspaceId);
+            workspace.State = WorkspaceState.Archived;
+            CoreHub.WorkspaceManager.Update(workspace);
+
+            var capabilities = manager.GetCapabilities("SD-1");
+
+            Assert.False(capabilities.CanComment);
+            Assert.False(capabilities.CanShare);
+            Assert.False(capabilities.CanRestrict);
+            Assert.True(manager.GetThread("SD-1").ReadOnly);
+
+            Assert.NotNull(manager.GetIssue("SD-1"));
+            Assert.Throws<PortalForbiddenException>(() => manager.AddThreadComment("SD-1", "Any news?", null, null));
+            Assert.Throws<PortalForbiddenException>(() => manager.SetRestricted("SD-1", true));
+
+            Assert.Null(manager.GetRequestType("sd-incident"));
+            Assert.DoesNotContain(manager.GetRequestTypes(), x => x.Key == "sd-incident");
+        }
     }
 }

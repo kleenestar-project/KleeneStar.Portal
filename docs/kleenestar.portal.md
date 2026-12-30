@@ -568,6 +568,8 @@ The event payload includes:
 
 **The portal has its own access rule** (`PortalManager.IssueAccess`), because the operator side's workspace grants are no answer here: a customer is not given read access to a service desk, yet must see the request they filed in it. The portal therefore reads the objects without the operator-side narrowing and applies, per issue:
 
+**Requests of an archived workspace are read-only.** The portal shows them, but offers no comment, sharing, visibility change or decision (`PortalManager.GetCapabilities`, `IssueThread.ReadOnly`), refuses each with `403`, and leaves the workspace's request types out of the catalog.
+
 |Access         |Who                                                                                     |May
 |---------------|----------------------------------------------------------------------------------------|------------------------------------------------
 |`Requester`    |The creator of the object.                                                              |Everything: read, comment, share, revoke any share, watch, restrict, accept/reject.

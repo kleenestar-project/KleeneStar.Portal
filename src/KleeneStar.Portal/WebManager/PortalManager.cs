@@ -234,7 +234,7 @@ namespace KleeneStar.Portal.WebManager
         {
             var viewer = Viewer.Resolve(null);
 
-            return [.. GetPortalClasses().Where(viewer.Offers).Select(BuildRequestType)];
+            return [.. GetOfferedClasses(viewer).Select(BuildRequestType)];
         }
 
         /// <inheritdoc/>
@@ -362,6 +362,13 @@ namespace KleeneStar.Portal.WebManager
             }
 
             var owner = access is IssueAccess.Requester or IssueAccess.System;
+            var watching = CoreHub.WatcherManager.GetWatchers(entity.Id).Any(w => w.IdentityId == viewer.Id);
+
+            // the request of an archived workspace can be read and followed, nothing more
+            if (WorkspaceArchive.IsArchived(entity.WorkspaceId))
+            {
+                return new IssueCapabilities { IsWatching = watching };
+            }
 
             return new IssueCapabilities
             {
@@ -373,7 +380,7 @@ namespace KleeneStar.Portal.WebManager
                 CanRestrict = owner
                     || (access == IssueAccess.ServiceTeam
                         && CoreHub.PermissionManager?.IsGranted(viewer.Id, typeof(ObjectUpdatePermission), PageAuthorization.ChainOf(entity)) != false),
-                IsWatching = CoreHub.WatcherManager.GetWatchers(entity.Id).Any(w => w.IdentityId == viewer.Id)
+                IsWatching = watching
             };
         }
 
@@ -394,8 +401,7 @@ namespace KleeneStar.Portal.WebManager
             {
                 // a request type the caller is not offered does not exist for them, whatever its
                 // key - a customer cannot file into a workspace that does not serve their tenant
-                var cls = GetPortalClasses()
-                    .Where(viewer.Offers)
+                var cls = GetOfferedClasses(viewer)
                     .FirstOrDefault(c => string.Equals(RequestTypeKey(c), Slug(requestTypeKey), StringComparison.OrdinalIgnoreCase))
                     ?? throw new InvalidOperationException($"Request type '{requestTypeKey}' not found.");
 
@@ -545,6 +551,8 @@ namespace KleeneStar.Portal.WebManager
                 throw new PortalForbiddenException("A comment needs an author.");
             }
 
+            RefuseArchived(entity);
+
             // an unknown token widens rather than narrows: CommentVisibilityExtensions.Parse
             // reads anything it does not recognise as Public, so a client that misspells the
             // flag never gets a comment that is quietly hidden from the requester. The REST
@@ -620,7 +628,7 @@ namespace KleeneStar.Portal.WebManager
             var count = CoreHub.CommentManager.GetComments(entity.Id)
                 .Count(x => x.State != CommentState.Deleted && KleeneStar.Core.WebPermission.CommentAudience.Reaches(x, audience.SeesInternal));
 
-            return new IssueThread(entity.Id, viewer.Id, audience.SeesInternal, audience.MayWriteInternal, count);
+            return new IssueThread(entity.Id, viewer.Id, audience.SeesInternal, audience.MayWriteInternal, count, WorkspaceArchive.IsArchived(entity.WorkspaceId));
         }
 
         /// <summary>
@@ -645,6 +653,8 @@ namespace KleeneStar.Portal.WebManager
             {
                 throw new PortalForbiddenException("Only the requester deletes a request.");
             }
+
+            RefuseArchived(entity);
 
             // the portal's own access rule has decided: a customer holds no grant on the
             // workspace, so the manager's read would not find their own request
@@ -681,6 +691,8 @@ namespace KleeneStar.Portal.WebManager
             {
                 throw new PortalForbiddenException("Only the participants of an issue share it.");
             }
+
+            RefuseArchived(entity);
 
             var added = 0;
 
@@ -812,6 +824,8 @@ namespace KleeneStar.Portal.WebManager
                 throw new PortalForbiddenException("Only the requester changes who sees the issue.");
             }
 
+            RefuseArchived(entity);
+
             if (entity.PortalRestricted == restricted)
             {
                 return BuildIssue(entity, cls, viewer);
@@ -850,6 +864,7 @@ namespace KleeneStar.Portal.WebManager
             }
 
             RequireRequester(access);
+            RefuseArchived(entity);
 
             var context = BuildClassContext(cls);
             var current = BuildIssue(entity, cls, viewer);
@@ -908,6 +923,7 @@ namespace KleeneStar.Portal.WebManager
             }
 
             RequireRequester(access);
+            RefuseArchived(entity);
 
             var context = BuildClassContext(cls);
             var current = BuildIssue(entity, cls, viewer);
@@ -1243,6 +1259,20 @@ namespace KleeneStar.Portal.WebManager
         }
 
         /// <summary>
+        /// Refuses to change a request whose workspace is archived. A customer holds no grant on
+        /// the workspace, so the permission check that protects its content is not asked here.
+        /// </summary>
+        /// <param name="entity">The request.</param>
+        /// <exception cref="PortalForbiddenException">The workspace is archived.</exception>
+        private static void RefuseArchived(ObjectEntity entity)
+        {
+            if (WorkspaceArchive.IsArchived(entity.WorkspaceId))
+            {
+                throw new PortalForbiddenException("kleenestar.portal:archived.refused");
+            }
+        }
+
+        /// <summary>
         /// Refuses an action that belongs to the requester alone - accepting or rejecting the
         /// resolution of their request.
         /// </summary>
@@ -1395,6 +1425,17 @@ namespace KleeneStar.Portal.WebManager
                 // a class of an abstract workspace takes no requests there
                 .Where(c => CoreHub.WorkspaceManager.GetWorkspace(c.WorkspaceId)?.Abstract != true)
                 .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)];
+        }
+
+        /// <summary>
+        /// Returns the classes a caller may file a request in. The requests of an archived
+        /// workspace stay readable, but it takes no new ones.
+        /// </summary>
+        /// <param name="viewer">The caller.</param>
+        /// <returns>The classes.</returns>
+        private static IEnumerable<Class> GetOfferedClasses(Viewer viewer)
+        {
+            return GetPortalClasses().Where(viewer.Offers).Where(x => !WorkspaceArchive.IsArchived(x.WorkspaceId));
         }
 
         /// <summary>

@@ -297,6 +297,7 @@ help.notifications.heading=Benachrichtigungen
 help.notifications.text=Die Glocke in der Kopfzeile zeigt Ihre letzten Benachrichtigungen.
 create.refused.required=Bitte fülle alle Pflichtfelder aus.
 delete.refused.children=Diese Anfrage kann nicht gelöscht werden, weil ihr weitere Vorgänge untergeordnet sind.
+archived.refused=Diese Anfrage gehört zu einem archivierten Arbeitsbereich und kann nur noch gelesen werden.
 home.action.help=Hilfe
 home.action.mine=Meine Anfragen
 home.action.new=Neue Anfrage
