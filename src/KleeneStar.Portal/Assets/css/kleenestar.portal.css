@@ -240,8 +240,9 @@
     font-size: 0.7rem;
     font-weight: 600;
     --ks-status-color: var(--wx-secondary-color);
-    color: var(--ks-status-color);
-    background: color-mix(in srgb, var(--ks-status-color) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ks-status-color) 55%, transparent);
+    color: var(--wx-body-color);
+    background: color-mix(in srgb, var(--ks-status-color) 14%, transparent);
 }
 
 .ks-person-status-success { --ks-status-color: var(--wx-success); }
@@ -249,10 +250,6 @@
 .ks-person-status-danger { --ks-status-color: var(--wx-danger); }
 
 .ks-person-status-pending { --ks-status-color: var(--wx-warning); }
-
-.ks-person-status-pending {
-    color: color-mix(in srgb, var(--wx-warning) 45%, var(--wx-body-color));
-}
 
 .ks-person-action {
     flex: 0 0 auto;
