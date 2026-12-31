@@ -36,7 +36,7 @@ namespace KleeneStar.Portal.Test.WebIdentity
 
             var actual = typeof(global::KleeneStar.Portal.KleeneStarPlugin).Assembly.GetTypes()
                 .Where(x => x.IsClass && x.IsSealed && x.IsPublic && typeof(IRestApi).IsAssignableFrom(x))
-                .Select(x => (Name: x.FullName.Replace("KleeneStar.Portal.WWW.Api._1_.", string.Empty), x.GetCustomAttribute<WriteScopeAttribute>(false)?.Scope))
+                .Select(x => (Name: x.FullName!.Replace("KleeneStar.Portal.WWW.Api._1_.", string.Empty), x.GetCustomAttribute<WriteScopeAttribute>(false)?.Scope))
                 .Where(x => x.Scope is not null)
                 .Select(x => $"{x.Name} {x.Scope}")
                 .Order(StringComparer.Ordinal);

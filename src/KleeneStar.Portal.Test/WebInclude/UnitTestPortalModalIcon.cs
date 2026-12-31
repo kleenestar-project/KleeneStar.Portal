@@ -71,7 +71,7 @@ namespace KleeneStar.Portal.Test.WebInclude
         /// </summary>
         /// <param name="page">The page.</param>
         /// <returns>The type of the icon, or <c>null</c>.</returns>
-        private static Type IconOf(Type page)
+        private static Type? IconOf(Type page)
         {
             return page.GetCustomAttributes().Select(x => x.GetType())
                 .FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(WebIconAttribute<>))?.GetGenericArguments()[0];
