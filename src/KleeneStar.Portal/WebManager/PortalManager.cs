@@ -1534,6 +1534,23 @@ namespace KleeneStar.Portal.WebManager
                 entity = CoreHub.ObjectManager.GetObjectByKey(issueKey);
             }
 
+            return Admit(entity, viewer, out cls, out access);
+        }
+
+        /// <summary>
+        /// Hands out an object that was read without the operator-side narrowing when it is an
+        /// issue of the portal the viewer may see.
+        /// </summary>
+        /// <param name="entity">The object, or <see langword="null"/>.</param>
+        /// <param name="viewer">The viewer.</param>
+        /// <param name="cls">When the method returns, the portal-visible class of the object.</param>
+        /// <param name="access">When the method returns, the viewer's access to the issue.</param>
+        /// <returns>The object entity, or <see langword="null"/>.</returns>
+        private static ObjectEntity Admit(ObjectEntity entity, Viewer viewer, out Class cls, out IssueAccess access)
+        {
+            cls = null;
+            access = IssueAccess.None;
+
             if (entity is null)
             {
                 return null;

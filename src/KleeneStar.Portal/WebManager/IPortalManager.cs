@@ -338,6 +338,14 @@ namespace KleeneStar.Portal.WebManager
         IssueThread GetThread(string issueKey);
 
         /// <summary>
+        /// Determines whether the portal shows a file to the caller: it belongs to a request they
+        /// see, and it stands in the description or in a comment that reaches them.
+        /// </summary>
+        /// <param name="attachment">The file.</param>
+        /// <returns><see langword="true"/> when a text the caller reads shows the file.</returns>
+        bool ShowsAttachment(Attachment attachment);
+
+        /// <summary>
         /// Stores a comment or a reply of the conversation.
         /// </summary>
         /// <param name="issueKey">The request.</param>
