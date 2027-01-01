@@ -88,7 +88,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Visibility
                 PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Restrict>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))?.ToString()
             );
 
-            form.Add(new PortalFormTitle(null, HeadlineResource));
+            form.Add(new PortalFormTitle(HeadlineResource));
 
             form.Add(new ControlFormItemStaticText() { Text = _ => issue.Restricted ? RestrictedResource : OrganizationResource });
             form.Add(new PresetHiddenInput("portal-visibility-restricted")

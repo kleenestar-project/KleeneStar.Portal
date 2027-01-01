@@ -16,7 +16,7 @@ namespace KleeneStar.Portal.WWW.Help
     [Scope<IScopePortal>]
     public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {
-        private static readonly string[] Topics = ["create", "follow", "resolve", "share", "notifications"];
+        private static readonly string[] Topics = ["create", "knowledge", "follow", "resolve", "share", "notifications"];
 
         /// <summary>
         /// Initializes a new instance of the class.

@@ -81,7 +81,7 @@ namespace KleeneStar.Portal.WWW.Notifications
             {
                 var when = notification.Created.ToString("g", culture) + " UTC";
                 var what = PortalNotifications.Describe(renderContext.Request, notification);
-                var uri = PortalNotifications.IssueUri(_portalManager, notification);
+                var uri = PortalNotifications.PageUri(_portalManager, notification);
                 var unread = !notification.Read;
                 var cell = new ControlTableCellPanel();
 

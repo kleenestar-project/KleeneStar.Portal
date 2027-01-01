@@ -36,9 +36,6 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Share
         /// <summary>Resource key for the headline.</summary>
         public const string HeadlineResource = "kleenestar.portal:share.headline";
 
-        /// <summary>Resource key for the invite-people label.</summary>
-        public const string InviteLabelResource = "kleenestar.portal:share.invite.label";
-
         /// <summary>Resource key for the already-shared-with label.</summary>
         public const string AlreadySharedResource = "kleenestar.portal:share.already";
 
@@ -105,49 +102,11 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Share
                 PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Share>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))?.ToString()
             );
 
-            form.Add(new PortalFormTitle(null, HeadlineResource));
+            form.Add(new PortalFormTitle(HeadlineResource));
 
             form.Add(new ControlFormItemStaticText() { Text = _ => $"{issue.Key} · {issue.Title}" });
 
-            var identities = new ControlFormItemInputSelection("portal-share-identities")
-            {
-                Name = _ => "identities",
-                Label = _ => InviteLabelResource,
-                Required = _ => true,
-                MultiSelect = _ => true
-            };
-            // one group per kind of recipient, each under its heading
-            (char Kind, string Heading, Func<WebExpress.WebCore.WebIcon.IIcon> Icon)[] kinds =
-            [
-                (ShareTarget.OrganizationKind, "kleenestar.portal:share.group.organizations", () => new IconBuilding()),
-                (ShareTarget.GroupKind, "kleenestar.portal:share.group.groups", () => new IconUsers()),
-                (ShareTarget.PersonKind, "kleenestar.portal:share.group.people", () => new IconUser())
-            ];
-
-            foreach (var (kind, heading, icon) in kinds)
-            {
-                var entries = targets
-                    .Where(x => ShareTarget.TryParse(x.Id, out var found, out var _) && found == kind)
-                    .ToList();
-
-                if (entries.Count == 0)
-                {
-                    continue;
-                }
-
-                identities.Add(new SelectionHeader(heading));
-
-                foreach (var target in entries)
-                {
-                    identities.Add(new ControlFormItemInputSelectionItem(target.Id)
-                    {
-                        Text = _ => target.Name,
-                        Icon = _ => icon()
-                    });
-                }
-            }
-
-            form.Add(identities);
+            form.Add(ShareTargetInput.Create("portal-share-identities", targets));
 
             form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource, Icon = _ => new IconShareNodes() });
             visualTree.Content.MainPanel.AddPrimary(form);

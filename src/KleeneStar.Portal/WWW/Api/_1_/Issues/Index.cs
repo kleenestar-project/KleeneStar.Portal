@@ -67,7 +67,8 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
         {
             if (JsonApi.IsFormLoad(request))
             {
-                return LoadForm(request);
+                // the steps of the wizard are rendered with their values
+                return JsonApi.EmptyForm();
             }
 
             var scope = string.Equals(request?.GetParameter("scope")?.Value, "org", StringComparison.OrdinalIgnoreCase)
@@ -157,47 +158,6 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
                     return PortalApi.NotFound();
                 }
             });
-        }
-
-        /// <summary>
-        /// Answers the load of the create form: what the chosen service request presets.
-        /// </summary>
-        /// <param name="request">The load, naming the request type (<c>type</c>) and
-        /// optionally the template (<c>template</c>).</param>
-        /// <returns>The values the form opens with.</returns>
-        private static IResponse LoadForm(IRequest request)
-        {
-            var requestType = _portalManager.GetRequestType(request.GetParameter("type")?.Value);
-            var templateKey = request.GetParameter("template")?.Value;
-            var template = requestType?.Templates.FirstOrDefault(t => string.Equals(t.Key, templateKey, StringComparison.OrdinalIgnoreCase));
-
-            // the wizard loads before anything is chosen
-            if (requestType is null)
-            {
-                return JsonApi.EmptyForm();
-            }
-
-            var priority = requestType is null
-                ? null
-                : PortalPriorities.Default(_portalManager.GetPriorities(requestType.ClassId), template?.Priority);
-
-            var data = new Dictionary<string, string>
-            {
-                ["title"] = template?.Summary ?? string.Empty,
-                ["description"] = ObjectReferences.ToLinks(ProseText.ToDocument(template?.Details)) ?? string.Empty,
-                ["priority"] = priority ?? string.Empty,
-                ["audience"] = "organization"
-            };
-
-            foreach (var field in _portalManager.GetRequestForm(requestType.Key, templateKey)?.Fields ?? [])
-            {
-                if (field.Mode is Model.Entities.PortalFieldSetting.Optional or Model.Entities.PortalFieldSetting.Required)
-                {
-                    data[field.Field.Name] = field.Value ?? string.Empty;
-                }
-            }
-
-            return JsonApi.Json(new { data });
         }
 
         /// <summary>

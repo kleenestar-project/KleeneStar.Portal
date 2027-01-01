@@ -1,9 +1,11 @@
 using KleeneStar.Portal.WebPage;
+using KleeneStar.Core;
 using KleeneStar.Core.WebPortal;
 using KleeneStar.Core.WebControl;
 using KleeneStar.Model.Entities;
 using WebExpress.WebApp.WebControl;
 using KleeneStar.Portal.WebAttribute;
+using KleeneStar.Portal.WebControl;
 using KleeneStar.Portal.WebDomain;
 using KleeneStar.Portal.WebIcon;
 using KleeneStar.Portal.WebManager;
@@ -21,43 +23,16 @@ using WebExpress.WebUI.WebIcon;
 namespace KleeneStar.Portal.WWW.Types._requesttypekey_.New
 {
     /// <summary>
-    /// Create-issue form — the page that gathers the title, details, and urgency
-    /// for a new issue and submits it through the portal's JSON REST endpoint.
-    /// Mirrors the "Create Issue (Modal)" mockup in <c>kleenestar.portal.md</c>.
+    /// The page of a request that was already chosen, by a card for example: what the problem is,
+    /// the articles that may solve it, the details and who may see the request. It goes through the
+    /// steps of the wizard (<see cref="RequestWizardSteps"/>) without the two that choose.
     /// </summary>
     [WebIcon<RequestTypeIcon>]
     [Scope<IScopePortal>]
     public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {
-        /// <summary>Resource key for the title input label.</summary>
-        public const string TitleLabelResource = "kleenestar.portal:create.title.label";
-
-        /// <summary>Resource key for the description input label.</summary>
-        public const string DescriptionLabelResource = "kleenestar.portal:create.description.label";
-
-        /// <summary>Resource key for the urgency input label.</summary>
-        public const string UrgencyLabelResource = "kleenestar.portal:create.urgency.label";
-
-        /// <summary>Resource key for the submit button.</summary>
-        public const string SubmitResource = "kleenestar.portal:create.submit";
-
-        /// <summary>Resource key for the cancel button.</summary>
-        public const string CancelResource = "kleenestar.portal:create.cancel";
-
         /// <summary>Resource key for the request-type unavailable message.</summary>
         public const string NotAvailableResource = "kleenestar.portal:create.unavailable";
-
-        /// <summary>Resource key for the audience input label.</summary>
-        public const string AudienceLabelResource = "kleenestar.portal:create.audience.label";
-
-        /// <summary>Resource key for the audience of the whole organization.</summary>
-        public const string AudienceOrganizationResource = "kleenestar.portal:create.audience.organization";
-
-        /// <summary>Resource key for the audience of the participants only.</summary>
-        public const string AudienceParticipantsResource = "kleenestar.portal:create.audience.participants";
-
-        /// <summary>Resource key for the priority label pattern (P1..P4); takes the level.</summary>
-        public const string PriorityPrefixResource = "kleenestar.portal:create.priority";
 
         private readonly IPortalManager _portalManager;
 
@@ -124,80 +99,29 @@ namespace KleeneStar.Portal.WWW.Types._requesttypekey_.New
                 }
             }
 
-            // the load of the form asks the endpoint for what the template presets
-            var endpoint = PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues.Index>()
-                ?.Add(new WebExpress.WebCore.WebUri.UriQuery("type", requestType.Key))
-                ?.Add(new WebExpress.WebCore.WebUri.UriQuery("template", template?.Key ?? string.Empty));
-            var form = PortalDataForm.Create("portal-create-issue-form", endpoint?.ToString(), TypeRestFormSuccess.FollowUri);
-
-            form.Add(new PortalFormTitle(template?.Icon ?? requestType.Icon ?? new IconPlus(), template?.Title ?? requestType.Title));
-
-            form.Add(new ControlFormItemInputText("portal-create-title")
+            // the card made the choice the wizard asks for, so its steps are left out
+            var choice = $"{requestType.Key}:{template?.Key}";
+            var wizard = new ControlDataWizard("portal-create-issue-form")
             {
-                Name = _ => "title",
-                Label = _ => TitleLabelResource,
-                Required = _ => true,
-                MaxLength = _ => 256
-            });
-            var definition = portalManager.GetRequestForm(requestType.Key, template?.Key);
-
-            // the load of the form brings the values
-            foreach (var (item, _) in PortalRequestInputs.RequestInputs(definition, template?.Details, null, "portal-create"))
-            {
-                form.Add(item);
-            }
-
-            var priorities = portalManager.GetPriorities(requestType.ClassId);
-
-            if (priorities.Count > 0 && definition.PriorityMode is PortalFieldSetting.Optional or PortalFieldSetting.Required)
-            {
-                var urgency = new PresetInputSelection("portal-create-priority", PortalPriorities.Default(priorities, template?.Priority))
-                {
-                    Name = _ => "priority",
-                    Label = _ => UrgencyLabelResource,
-                    StickySelection = _ => true
-                };
-
-                foreach (var priority in priorities)
-                {
-                    urgency.Add(PortalPriorities.Item(priority));
-                }
-
-                form.Add(urgency);
-            }
-
-            // a request about a person - a dismissal, a complaint, a salary question - must not
-            // be shown to the whole organization; the requester decides when submitting and
-            // can change it later on the visibility page
-            var audience = new PresetInputSelection("portal-create-audience", "organization")
-            {
-                Name = _ => "audience",
-                Label = _ => AudienceLabelResource,
-                StickySelection = _ => true
+                Mode = _ => TypeRestFormMode.Add,
+                SuccessAction = _ => TypeRestFormSuccess.FollowUri,
+                FinishLabel = _ => "kleenestar.portal:create.submit",
+                FinishIcon = _ => new IconPaperPlane()
             };
 
-            audience.Add
+            wizard.DataService<global::KleeneStar.Portal.WWW.Api._1_.Issues.Index>();
+            wizard.Add
             (
-                new ControlFormItemInputSelectionItem("organization") { Text = _ => I18N.Translate(renderContext, AudienceOrganizationResource) },
-                new ControlFormItemInputSelectionItem("participants") { Text = _ => I18N.Translate(renderContext, AudienceParticipantsResource) }
+                RequestWizardSteps.AskProblem
+                (
+                    template?.Title ?? requestType.Title,
+                    new PresetHiddenInput("portal-create-choice") { Name = _ => "choice", Value = _ => choice }
+                ),
+                RequestWizardSteps.EnterDetails(),
+                RequestWizardSteps.ChooseAudience()
             );
-            form.Add(audience);
 
-            // the payload has to say which request type and template it is for
-            form.Add(new PresetHiddenInput("portal-create-request-type")
-            {
-                Name = _ => "requestTypeKey",
-                Value = _ => requestType.Key
-            });
-            form.Add(new PresetHiddenInput("portal-create-template")
-            {
-                Name = _ => "templateKey",
-                Value = _ => template?.Key ?? string.Empty
-            });
-
-            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource, Icon = _ => new IconPaperPlane() });
-
-            visualTree.Content.MainPanel.AddPrimary(form);
+            visualTree.Content.MainPanel.AddPrimary(wizard);
         }
     }
 }

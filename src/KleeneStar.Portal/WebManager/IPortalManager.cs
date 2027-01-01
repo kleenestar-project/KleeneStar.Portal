@@ -4,6 +4,7 @@ using KleeneStar.Portal.WebDomain;
 using System;
 using System.Collections.Generic;
 using WebExpress.WebCore.WebComponent;
+using WebExpress.WebCore.WebMessage;
 
 namespace KleeneStar.Portal.WebManager
 {
@@ -428,6 +429,49 @@ namespace KleeneStar.Portal.WebManager
         /// <param name="objectId">The underlying object id.</param>
         /// <returns>The projected issue when the event was raised, <see langword="null"/> otherwise.</returns>
         IIssue NotifyResolutionProposed(Guid objectId);
+
+        /// <summary>
+        /// Determines whether a portal has a knowledge base.
+        /// </summary>
+        /// <param name="portalKey">The portal.</param>
+        /// <returns><see langword="true"/> when the caller sees the portal and it has one.</returns>
+        bool HasKnowledge(string portalKey);
+
+        /// <summary>
+        /// Searches the knowledge base of a portal.
+        /// </summary>
+        /// <param name="portalKey">The portal.</param>
+        /// <param name="search">The words an article has to contain; nothing lists every article.</param>
+        /// <returns>The articles without their text, the best match first, without words the one
+        /// changed last.</returns>
+        IReadOnlyList<KnowledgeArticle> SearchKnowledge(string portalKey, string search);
+
+        /// <summary>
+        /// Suggests the articles that may solve a problem, from every portal the caller sees.
+        /// </summary>
+        /// <param name="problem">What the caller wrote about the problem.</param>
+        /// <returns>The articles, the best match first, without their text; none while the
+        /// description says nothing yet.</returns>
+        IReadOnlyList<KnowledgeArticle> SuggestKnowledge(string problem);
+
+        /// <summary>
+        /// Returns an article of the knowledge base of a portal.
+        /// </summary>
+        /// <param name="portalKey">The portal.</param>
+        /// <param name="articleKey">The key of the article.</param>
+        /// <returns>The article with its text, or null when the caller finds none there.</returns>
+        KnowledgeArticle GetKnowledgeArticle(string portalKey, string articleKey);
+
+        /// <summary>
+        /// Tells others about an article. A share opens nothing: whoever does not see the portal
+        /// or is not cleared for the article is left out.
+        /// </summary>
+        /// <param name="portalKey">The portal.</param>
+        /// <param name="articleKey">The key of an article the caller reads there.</param>
+        /// <param name="share">Whom they tell and what they add.</param>
+        /// <param name="request">The request.</param>
+        /// <returns>The i18n key of what stands against it, or null when they were told.</returns>
+        string ShareKnowledgeArticle(string portalKey, string articleKey, KnowledgeShare share, IRequest request);
 
         /// <summary>
         /// Subscribes the portal to the operator-side events it derives its own from: a workflow

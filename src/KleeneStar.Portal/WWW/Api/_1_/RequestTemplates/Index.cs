@@ -148,7 +148,8 @@ namespace KleeneStar.Portal.WWW.Api._1_.RequestTemplates
                 Title = title,
                 Text = text,
                 Image = (icon as ImageIcon)?.Uri?.ToString() ?? (requestType.Icon as ImageIcon)?.Uri?.ToString(),
-                PrimaryAction = new ActionModal("modal-form", uri, TypeModalSize.Large).ToJson()
+                // as wide as the wizard the header opens, since an article is read in it too
+                PrimaryAction = new ActionModal("modal-form", uri, TypeModalSize.ExtraLarge).ToJson()
             };
         }
 

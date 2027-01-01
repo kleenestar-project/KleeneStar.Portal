@@ -1,10 +1,8 @@
 ﻿using KleeneStar.Portal.WebControl;
 using KleeneStar.Core;
-using KleeneStar.Core.WebPortal;
 using KleeneStar.Core.WebControl;
 using KleeneStar.Portal.WebManager;
 using System.Linq;
-using WebExpress.WebCore.WebUri;
 using WebExpress.WebApp.WebControl;
 using WebExpress.WebApp.WebData;
 using WebExpress.WebApp.WebFragment;
@@ -20,9 +18,9 @@ using WebExpress.WebUI.WebPage;
 namespace KleeneStar.Portal.WebFragment
 {
     /// <summary>
-    /// The wizard for a new request: choose a service request from cards with a search, fill
-    /// in the details, say who may see it. The details step is rendered by the server, since
-    /// it depends on the choice. The submit creates the issue and opens its page.
+    /// The wizard for a new request: say what the problem is, look at the articles that may solve
+    /// it, choose a service request from cards with a search, fill in the details, say who may see
+    /// it. The submit creates the issue and opens its page.
     /// </summary>
     [Section<SectionContentPreferences>]
     [Scope<global::KleeneStar.Portal.WWW.NewRequest.Index>]
@@ -57,42 +55,17 @@ namespace KleeneStar.Portal.WebFragment
                 Title = _ => "kleenestar.portal:create.step.portal",
                 SummarySource = _ => "portal"
             };
-            portals.Add(new PortalFormTitle(null, "kleenestar.portal:create.portal.title"), _portal);
+            portals.Add(_portal);
 
-            // what can be requested depends on the portal, so the step is rendered for it
-            var choose = new ControlDataWizardPage("portal-step-choice")
-            {
-                Title = _ => "kleenestar.portal:create.step.choice",
-                SummarySource = _ => "choice",
-                Uri = _ => PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.RequestWizard.Index>()?.Add(new UriQuery("part", "choice"))
-            };
-
-            var details = new ControlDataWizardPage("portal-step-details")
-            {
-                Title = _ => "kleenestar.portal:create.step.details",
-                SummarySource = _ => "title",
-                Uri = _ => PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.RequestWizard.Index>()
-            };
-
-            var audience = new PresetInputSelection("portal-wizard-audience", "organization")
-            {
-                Name = _ => "audience",
-                Label = _ => "kleenestar.portal:create.audience.label",
-                StickySelection = _ => true
-            };
-            audience.Add
+            // what can be requested depends on the portal, so the step behind it is rendered for it
+            Add
             (
-                new ControlFormItemInputSelectionItem("organization") { Text = x => I18N.Translate(x, "kleenestar.portal:create.audience.organization"), Icon = _ => new IconUsers() },
-                new ControlFormItemInputSelectionItem("participants") { Text = x => I18N.Translate(x, "kleenestar.portal:create.audience.participants"), Icon = _ => new IconLock() }
+                RequestWizardSteps.AskProblem("kleenestar.portal:types.picker.title"),
+                portals,
+                RequestWizardSteps.ChooseRequest(),
+                RequestWizardSteps.EnterDetails(),
+                RequestWizardSteps.ChooseAudience()
             );
-            var visibility = new ControlDataWizardPage("portal-step-visibility")
-            {
-                Title = _ => "kleenestar.portal:create.step.visibility",
-                SummarySource = _ => "audience"
-            };
-            visibility.Add(audience);
-
-            Add(portals, choose, details, visibility);
 
             this.DataService<global::KleeneStar.Portal.WWW.Api._1_.Issues.Index>();
         }

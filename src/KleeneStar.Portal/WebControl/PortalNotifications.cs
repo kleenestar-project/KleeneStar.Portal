@@ -1,4 +1,5 @@
 using KleeneStar.Model.Entities;
+using KleeneStar.Portal.WebControl;
 using KleeneStar.Portal.WebManager;
 using KleeneStar.Portal.WebParameter;
 using System.Text.RegularExpressions;
@@ -27,14 +28,24 @@ namespace KleeneStar.Portal
         }
 
         /// <summary>
-        /// Returns the portal page of the issue a notification is about. The center stores the
-        /// address of the operator side, which a customer is not sent to.
+        /// Returns the portal page a notification leads to: that of an article somebody shared, or
+        /// that of an issue. Of an issue the center stores the address of the operator side, which a
+        /// customer is not sent to.
         /// </summary>
         /// <param name="portalManager">The portal manager.</param>
         /// <param name="notification">The notification.</param>
-        /// <returns>The address, or <see langword="null"/> when it names no issue the caller sees.</returns>
-        public static IUri IssueUri(IPortalManager portalManager, UserNotification notification)
+        /// <returns>The address, or <see langword="null"/> when it names nothing the caller sees.</returns>
+        public static IUri PageUri(IPortalManager portalManager, UserNotification notification)
         {
+            var shared = Article().Match(notification.TargetUri ?? string.Empty);
+
+            if (shared.Success)
+            {
+                return portalManager.GetKnowledgeArticle(shared.Groups[1].Value, shared.Groups[2].Value) is { } article
+                    ? KnowledgeLinks.Article(article.PortalKey, article.Key)
+                    : null;
+            }
+
             var match = IssueKey().Match($"{notification.TargetUri} {notification.Subject}");
             var issue = match.Success ? portalManager.GetIssue(match.Value) : null;
 
@@ -49,5 +60,11 @@ namespace KleeneStar.Portal
         /// </summary>
         [GeneratedRegex(@"\b[A-Z][A-Z0-9]*-\d+\b")]
         private static partial Regex IssueKey();
+
+        /// <summary>
+        /// Matches the address of an article of a knowledge base.
+        /// </summary>
+        [GeneratedRegex("/services/([^/?#]+)/knowledge/([^/?#]+)$")]
+        private static partial Regex Article();
     }
 }

@@ -1,7 +1,7 @@
 using KleeneStar.Portal.WebPage;
 using KleeneStar.Core;
-using KleeneStar.Core.WebControl;
 using KleeneStar.Portal.WebAttribute;
+using KleeneStar.Portal.WebControl;
 using KleeneStar.Portal.WebIcon;
 using KleeneStar.Portal.WebManager;
 using KleeneStar.Portal.WebParameter;
@@ -16,7 +16,7 @@ using WebExpress.WebUI.WebControl;
 namespace KleeneStar.Portal.WWW.Services._portalkey_
 {
     /// <summary>
-    /// A service portal: its icon, description and service requests.
+    /// A service portal: its description and service requests, and the tab of its knowledge base.
     /// </summary>
     [WebIcon<RequestTypeIcon>]
     [PortalKeySegment]
@@ -57,17 +57,7 @@ namespace KleeneStar.Portal.WWW.Services._portalkey_
             }
 
             visualTree.Title = portal.Name;
-            panel.Headline.Title = portal.Name;
-
-            if (!ProseText.IsEmpty(portal.Description))
-            {
-                panel.AddPrimary(new ControlContent()
-                {
-                    Content = _ => ObjectReferences.ToLinks(ProseText.ToDocument(portal.Description)),
-                    Format = _ => TypeFormatContent.RichText
-                });
-            }
-
+            ServicePortalHead.Add(visualTree, _portalManager, portal, articles: false);
             panel.AddPrimary(RequestTemplatePicker.Create(portalKey: portal.Key));
         }
     }

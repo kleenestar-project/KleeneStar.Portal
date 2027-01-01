@@ -59,13 +59,13 @@ namespace KleeneStar.Portal.WebFragment
 
             foreach (var notification in _notifications.GetNotifications(renderContext.Request, limit: PreviewCount))
             {
-                var issue = PortalNotifications.IssueUri(_portalManager, notification);
+                var page = PortalNotifications.PageUri(_portalManager, notification);
 
                 nodes.Add(new ControlDropdownItemLink($"portal-notification-{notification.Id:N}")
                 {
                     Text = _ => PortalNotifications.Describe(renderContext.Request, notification),
                     Icon = _ => new IconBell(),
-                    Uri = _ => issue ?? all
+                    Uri = _ => page ?? all
                 }.Render(renderContext, visualTree));
             }
 

@@ -311,3 +311,33 @@
 #portal-watch-form {
     margin-top: 0.5rem;
 }
+
+/* an article that may solve the problem of a new request: a link and a passage below it */
+.ks-article-entry {
+    padding: 0.35rem 0;
+}
+
+.ks-article-entry > a {
+    font-weight: 500;
+}
+
+.ks-article-excerpt {
+    color: var(--wx-secondary-color);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+.ks-solutions-list {
+    margin: 0.75rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* the button puts no space between its icon and its text */
+.ks-solutions-back > i {
+    margin-right: 0.5rem;
+}
+
+.ks-solutions-title {
+    margin: 1rem 0 0.25rem;
+}

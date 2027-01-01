@@ -110,7 +110,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Accept
                 PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Accept>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))?.ToString()
             );
 
-            form.Add(new PortalFormTitle(null, HeadlineResource));
+            form.Add(new PortalFormTitle(HeadlineResource));
 
             // a dialog takes over the form alone, so what the reader is told belongs into it
             form.Add(new ControlFormItemStaticText() { Text = _ => DescriptionResource });

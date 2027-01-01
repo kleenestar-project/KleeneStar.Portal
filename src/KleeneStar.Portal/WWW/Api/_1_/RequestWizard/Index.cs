@@ -18,16 +18,24 @@ using WebExpress.WebUI.WebPage;
 namespace KleeneStar.Portal.WWW.Api._1_.RequestWizard
 {
     /// <summary>
-    /// Renders the details step of the request wizard, <c>POST /api/1/requestwizard</c> with
-    /// the answers so far: title, description and urgency as the chosen service request
-    /// presets them, or as they were entered before for the same choice.
+    /// Renders the steps of the request wizard that depend on the answers so far,
+    /// <c>POST /api/1/requestwizard?part=</c>: the requests of the chosen portal (<c>choice</c>) and
+    /// the form of the chosen request (<c>details</c>).
     /// </summary>
     [Title("kleenestar.portal:api.requestwizard.title")]
     [Cache]
     [WriteScope(AccessTokenScope.WriteTickets)]
     public sealed class Index : IRestApi
     {
+        /// <summary>
+        /// The field that holds the choice the details were entered for.
+        /// </summary>
         private const string Context = "wizardContext";
+
+        /// <summary>
+        /// The field that holds the problem title and description were filled from.
+        /// </summary>
+        private const string DetailsContext = "wizardDetailsContext";
 
         private static IPortalManager _portalManager => PortalHub.PortalManager;
 
@@ -65,10 +73,10 @@ namespace KleeneStar.Portal.WWW.Api._1_.RequestWizard
         }
 
         /// <summary>
-        /// Renders the step.
+        /// Renders a step.
         /// </summary>
-        /// <param name="request">The answers collected so far.</param>
-        /// <returns>The markup of the step, or <c>204</c> when the choice is unknown.</returns>
+        /// <param name="request">The answers collected so far; <c>part</c> names the step.</param>
+        /// <returns>The markup of the step, or <c>204</c> when there is nothing to ask.</returns>
         [Method(RequestMethod.POST)]
         public IResponse Load(IRequest request)
         {
@@ -76,6 +84,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.RequestWizard
             string Value(string key) => payload.TryGetValue(key, out var value) ? PortalFields.Text(value) : null;
 
             var choice = Value("choice") ?? string.Empty;
+            var problem = Value(RequestWizardSteps.Problem);
 
             if (request.GetParameter("part")?.Value == "choice")
             {
@@ -111,7 +120,23 @@ namespace KleeneStar.Portal.WWW.Api._1_.RequestWizard
                 MaxLength = _ => 256
             };
             var definition = _portalManager.GetRequestForm(requestType.Key, template?.Key);
-            var inputs = PortalRequestInputs.RequestInputs(definition, template?.Details, entered ? Value : null, "portal-wizard");
+            var described = definition.DescriptionMode is PortalFieldSetting.Optional or PortalFieldSetting.Required;
+
+            // title and description start with the problem; as long as nobody changed them they
+            // follow it when it is told differently on the way back
+            string TitleOf(string text) => RequestProblem.Title(text, described) is { Length: > 0 } told ? told : template?.Summary ?? string.Empty;
+            string DescriptionOf(string text) => described ? RequestProblem.Description(text, template?.Details) : template?.Details;
+            bool Untouched(string name, Func<string, string> filled) =>
+                ProseText.ToPlainText(Value(name) ?? string.Empty)?.Trim() == ProseText.ToPlainText(filled(Value(DetailsContext)) ?? string.Empty)?.Trim();
+
+            string Entered(string name) => name switch
+            {
+                "title" when Untouched(name, TitleOf) => null,
+                "description" when Untouched(name, DescriptionOf) => null,
+                _ => Value(name)
+            };
+
+            var inputs = PortalRequestInputs.RequestInputs(definition, DescriptionOf(problem), entered ? Entered : null, "portal-wizard");
             var items = new List<IControlFormItem> { title };
 
             items.AddRange(inputs.Select(x => x.Item));
@@ -135,8 +160,9 @@ namespace KleeneStar.Portal.WWW.Api._1_.RequestWizard
             }
 
             items.Add(new PresetHiddenInput { Name = _ => Context, Value = _ => choice });
+            items.Add(new PresetHiddenInput { Name = _ => DetailsContext, Value = _ => problem });
 
-            renderContext.SetValue(title, new ControlFormInputValueString((entered ? Value("title") : null) ?? template?.Summary ?? string.Empty));
+            renderContext.SetValue(title, new ControlFormInputValueString((entered ? Entered("title") : null) ?? TitleOf(problem)));
 
             foreach (var (item, value) in inputs)
             {

@@ -16,7 +16,8 @@ namespace KleeneStar.Portal.WebManager
     {
         /// <summary>
         /// Determines whether the portal shows a file to the caller: it belongs to a request they
-        /// see, and it stands in the description or in a comment that reaches them.
+        /// see, and it stands in the description or in a comment that reaches them, or it stands in
+        /// the text of an article of a knowledge base they read.
         /// </summary>
         /// <remarks>
         /// Seeing the request is not enough. Its files also hold what the service team keeps to
@@ -48,15 +49,17 @@ namespace KleeneStar.Portal.WebManager
 
             var viewer = Viewer.Resolve(null);
 
-            if (Admit(entity, viewer, out _, out _) is null)
-            {
-                return false;
-            }
-
             // the one form every surface writes the address in, whatever stands before it
             var address = $"attachments/preview?id={attachment.Id}";
+            var described = entity?.Description?.Contains(address, StringComparison.OrdinalIgnoreCase) == true;
 
-            if (entity.Description?.Contains(address, StringComparison.OrdinalIgnoreCase) == true)
+            if (Admit(entity, viewer, out _, out _) is null)
+            {
+                // the comments of an article stay with its authors
+                return described && IsKnowledgeOf(entity, GetVisiblePortals(Viewer.Resolve(null).Id));
+            }
+
+            if (described)
             {
                 return true;
             }

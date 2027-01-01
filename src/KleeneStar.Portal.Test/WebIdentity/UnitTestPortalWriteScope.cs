@@ -30,6 +30,8 @@ namespace KleeneStar.Portal.Test.WebIdentity
                 "Issues._issuekey_.Restrict " + AccessTokenScope.WriteTickets,
                 "Issues._issuekey_.Share " + AccessTokenScope.WriteTickets,
                 "Issues._issuekey_.Watch " + AccessTokenScope.WriteTickets,
+                "Knowledge.Like " + AccessTokenScope.WriteTickets,
+                "Knowledge.Share " + AccessTokenScope.WriteTickets,
                 "RequestWizard.Index " + AccessTokenScope.WriteTickets,
                 "Classes._classid_.Forms._formid_.PortalTemplate " + AccessTokenScope.WriteForms
             ];

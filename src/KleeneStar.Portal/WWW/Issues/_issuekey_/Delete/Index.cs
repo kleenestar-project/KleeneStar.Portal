@@ -64,7 +64,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Delete
                 TypeRestFormSuccess.FollowUri
             );
 
-            form.Add(new PortalFormTitle(null, "kleenestar.portal:delete.headline"));
+            form.Add(new PortalFormTitle("kleenestar.portal:delete.headline"));
             form.Add(new ControlFormItemStaticText() { Text = _ => $"{issue.Key} · {issue.Title}" });
             form.Add(new ControlFormItemStaticText() { Text = _ => "kleenestar.portal:delete.description" });
             form.AddPrimaryButton(new ControlFormItemButtonSubmit()

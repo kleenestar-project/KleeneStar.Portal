@@ -309,15 +309,41 @@ It carries a name (unique among all templates; its slug is the `templateKey`), a
 
 Both are maintained in **KleeneStar**, not in the portal: *Settings → General → Portals* and *Service Requests*, by administrators of the installation. The cog of the portal's header leads to the KleeneStar settings for them (`VisualTreePortal`). The logic is the core's `ServicePortalManager`; the portal only reads. Both lists are views like the others (table and list with preview, search, quickfilters, paging). A portal that service requests belong to cannot be deleted, nor a service request a template hierarchy uses. A service request is created, edited and copied in a wizard: master data, the presets of a new issue, and the form, built in a slim form editor (`kleenestar.core.portal.form.js`).
 
+### Knowledge Base
+
+A service portal can have a knowledge base: articles that answer a question before a request is made. They are no data of their own but documents the service team writes in **KleeneStar**; the portal names the classes they belong to (`ServicePortal.KnowledgeClassIds`, *Settings → General → Portals*, field *Knowledge base*). Several portals can name the same class. A portal naming none has no knowledge base and shows nothing of it.
+
+**Naming a class opens its articles to everybody who sees the portal**, without a right on the workspace: that is the point of a knowledge base and the reason why only administrators of the installation choose the classes. What is opened is narrow (`PortalManager.Knowledge.cs`):
+
+- Offered are classes of the kind *document* with the renderer *prose* that are active, not abstract and lie in a workspace in use, neither personal nor abstract (`ServicePortalManager.GetKnowledgeClasses`). A class that stops being one, because its workspace is archived for example, stays named and shows nothing.
+- An article is **published**: its workflow stands in a state of the category *done*. In a class without a workflow every document is an article. An object without a state, or in one the class does not know, is not published.
+- A **security level** keeps an article from everybody its groups do not name, in the portal as elsewhere.
+- The home page of a workspace is no article, neither are archived objects.
+
+Everything else is answered as if it did not exist: a draft, an article of another portal, a portal the caller does not see.
+
+**The area** (`/services/{portalKey}/knowledge`) is a tab beside the requests of the portal (`ServicePortalHead`; a portal without a knowledge base has no tabs). It is a search over the articles. Every word must occur in the title, the key or the text; case, accents and the usual endings of German and English words do not matter (`KnowledgeText`), and a word in the title ranks first. Without words all articles are listed, the one changed last first. They are shown as the news of the start page of KleeneStar are (`ControlDataFeed`): title, key and date of the last change, pictures and the beginning of the text, or the passage a word was found in. A button below adds the next five; what is already read stays on the page. The feed of the framework knows no search, so every search starts a new one (`KnowledgeFeed`, `kleenestar.portal.knowledge.feed.js`).
+
+**The reading view** (`/services/{portalKey}/knowledge/{articleKey}`) shows title, key, date of the last change and text: no comments, labels, properties or history, and no way to edit. The way back to the knowledge base stands before the title, *Share* at the end of its row, and the like below the text. Liking and sharing are offered to signed-in readers; a visitor sees how many like the article. A reference to another article of the same knowledge base leads to its page in the portal; any other object is told by its key. The pictures in the text are shown to whoever may read the article.
+
+- **Like.** It is the same like the service team sees on the document in KleeneStar (`IObjectManager.SetLike`), given through an endpoint of the portal, since that of the core asks for a right on the workspace. The entries of the area show the number and take a like as well.
+- **Share** (`/services/{portalKey}/knowledge/{articleKey}/share`) tells others about the article and opens nothing. Offered are the people, groups and organizations a request can be shared with. Accounts that do not see the portal or are not cleared for the article are left out (`PortalManager.ShareKnowledgeArticle`); when nobody remains, the dialog says so. The recipients find a notification that leads to the article in the portal, with the comment of whoever shares, and with a mail server configured a mail on request (`ObjectShareNotices` with a `SharePlace`). Addresses outside are not offered, because anybody who sees the portal may share.
+
+**Solutions before a request is made.** A new request starts with the question what the problem is, in the wizard as well as behind a card (`RequestWizardSteps`). While the answer is written, the articles that may solve it appear below (`KnowledgeSolutions`, `kleenestar.portal.knowledge.solutions.js`), looked up in the knowledge bases of every portal the caller sees. Here not every word has to occur: words that carry no meaning are left out, and an article counts when it mentions at least a quarter of the others, three of them at most. The articles are shown five to a page; more words about the problem narrow them. An article opens in the dialog itself, with a button *Back*; a link in it to another article opens there too, every other one in a new tab. Nothing that was entered is lost.
+
+*Next* stays locked while nothing was entered, while the articles are searched, while one is read, and as long as articles were found and the requester has not confirmed that none of them solves the problem. Where no article fits, the way is open. The confirmation holds for the problem it was given for; a changed one is searched again. A search that fails keeps nobody from making a request. What somebody writes about their problem is posted, never put into an address, and is stored with the request only.
+
+The answer then fills the form (`RequestProblem`): the title takes the first line, a long one cut at the end of a sentence or a word, and when the title does not hold everything, the description takes the whole text, ahead of what the service request presets. A form without a description puts as much as fits into the title. Without an answer the title of the service request stands. Whoever goes back and changes the problem finds title and description changed with it, unless they were edited by hand.
+
 ### Forms of the Portal
 
-Every form on a portal page is a `ControlDataForm` over its REST endpoint: the endpoint answers the load (`GET ?mode=`) and takes the values by `POST`, as JSON or as form data. A `ControlModalForm` stays hidden until something opens it and must not be used as page content. Actions on the issue page (accept, reject, share, visibility) open those pages in the dialog `modal-form`; comments and watching are forms on the page itself. A template is opened at `/types/{requestTypeKey}/new/{templateKey}`.
+Every form on a portal page is a `ControlDataForm` over its REST endpoint: the endpoint answers the load (`GET ?mode=`) and takes the values by `POST`, as JSON or as form data. A `ControlModalForm` stays hidden until something opens it and must not be used as page content. Actions on the issue page (accept, reject, share, visibility) open those pages in the dialog `modal-form`; comments and watching are forms on the page itself. The title of a form (`PortalFormTitle`) is text only: the dialog shows the icon of the button that opened it, else the one the loaded page names (`PortalPageIconFragment`; for a request the icon of its service request or request type). A template is opened at `/types/{requestTypeKey}/new/{templateKey}`.
 
 ### Texts
 
 Descriptions and comments are documents of the editor and shown in its reading view; a description a request form shows read-only is, too. An object a text references is told by its key (`ObjectReferences`). The add-ons of the core read from endpoints the portal does not have and are left out. Those of plugins are shown: one whose plugin names the portal's application as well, such as the formulas of KleeneStar.Math, is drawn and offered by the editor as in KleeneStar; any other is shown by the picture or the formula it has stored (`IncludeEditorAddons`, `kleenestar.editoraddons.md`, *Without its plugin*). Cards and lists show plain text and no add-ons.
 
-The pictures of a request, those of add-ons included, are shown to everybody who sees the request, without a right on its workspace, as far as they stand in the description or in a comment that reaches the reader (`PortalManager.ShowsAttachment`, contributed to the core as `PortalAttachmentAudience`). A comment counts when its author uploaded the file or belongs to the service team: an address somebody typed opens nothing. Files of internal comments and the download stay with those who may open the object. A picture in the preset description of a request form or in the description of a service portal belongs to no request: a reader without a right on the object it is attached to does not see it.
+The pictures of a request, those of add-ons included, are shown to everybody who sees the request, without a right on its workspace, as far as they stand in the description or in a comment that reaches the reader (`PortalManager.ShowsAttachment`, contributed to the core as `PortalAttachmentAudience`). A comment counts when its author uploaded the file or belongs to the service team: an address somebody typed opens nothing. Files of internal comments and the download stay with those who may open the object. A picture in the preset description of a request form or in the description of a service portal belongs to no request: a reader without a right on the object it is attached to does not see it. Those in an article of a knowledge base follow the article.
 
 ### Choosing a New Request
 
@@ -325,7 +351,7 @@ A new request is chosen from cards with a search box: on `/catalog` (the *New re
 
 ### Header
 
-Signed in, the header carries **Create** (the wizard at `/newrequest`: choose the portal, then one of its service requests from cards with a search, details, visibility; blank requests and request forms belong to no portal and stand under *Other request*; the request step (`?part=choice`) and the details step are rendered by `POST /api/1/requestwizard`), the **bell** (latest notifications, all of them at `/notifications`) and **Help** (`/help`). The bell shows what the core notification center records, which today is addressed to the identity that caused the event.
+Signed in, the header carries **Create** (the wizard at `/newrequest`: say what the problem is and look at the articles that may solve it, choose the portal, then one of its service requests from cards with a search, details, visibility; blank requests and request forms belong to no portal and stand under *Other request*; the steps that depend on an answer are rendered by `POST /api/1/requestwizard?part=` with `choice` or `details`), the **bell** (latest notifications, all of them at `/notifications`) and **Help** (`/help`). The bell shows what the core notification center records, which today is addressed to the identity that caused the event.
 
 ### Template Picker (Modal)
 
@@ -359,7 +385,7 @@ Selecting a request-type tile opens a modal that lists the templates available f
 
 ### Create Issue (Modal)
 
-After picking a template (or "blank request"), the user is presented with the create-issue modal. The modal carries the request-type icon and description as its header, ensuring the user never loses context. The form itself is intentionally minimal: short title, optional details, and an urgency selector that translates immediately into an expected response time displayed below the form. Submitting the form persists the issue via `PortalManager.CreateIssue` and returns the user to a confirmation state showing the freshly-issued issue key.
+After picking a template (or "blank request"), the user is presented with the create-issue modal. The modal carries the icon and the name of the request as its header, ensuring the user never loses context. It is a wizard: it asks what the problem is, shows the knowledge articles that may solve it (see *Knowledge Base*), and only then the form drawn below, already filled with what was said, and the question who may see the request. The form itself is intentionally minimal: short title, optional details, and an urgency selector that translates immediately into an expected response time displayed below the form. Submitting the form persists the issue via `PortalManager.CreateIssue` and returns the user to a confirmation state showing the freshly-issued issue key.
 
 ```
 ╔PortalShell═══════════════════════════════════════════════════════════════════════════╗
@@ -502,8 +528,8 @@ The sitemap defines the hierarchical structure and navigation paths of the user 
 |`/session`                      |Portal Login          |Authentication entry point with password and SSO flows.
 |`/`                             |Portal Home           |Greeting, request-type catalog, recent issues of the user.
 |`/types/{requestTypeKey}`       |Template Picker       |Modal listing the templates of a request type, plus blank-request escape.
-|`/types/{requestTypeKey}/new`   |Create Issue          |Form for a blank request of the type.
-|`/types/{requestTypeKey}/new/{templateKey}`|Create Issue |The same form, opened on a service request or portal template.
+|`/types/{requestTypeKey}/new`   |Create Issue          |The wizard for a blank request of the type: problem, details, visibility.
+|`/types/{requestTypeKey}/new/{templateKey}`|Create Issue |The same wizard for a service request or portal template.
 |`/mine`                         |My Issues             |Issues the user created or was added to.
 |`/org`                          |Organization Issues   |All issues in the user's tenant the active profile permits.
 |`/issues/{issueKey}`            |Issue Detail          |Page with description, history, composer, and side panel; `/issues/{issueKey}/preview` is the same content for a dialog.
@@ -513,6 +539,9 @@ The sitemap defines the hierarchical structure and navigation paths of the user 
 |`/issues/{issueKey}/visibility` |Change Visibility     |Modal for restricting an issue to its participants.
 |`/issues/{issueKey}/delete`     |Delete Issue          |Modal for deleting one's own request.
 |`/services/{portalKey}`         |Service Portal        |The catalog of one service portal.
+|`/services/{portalKey}/knowledge`|Knowledge Base       |The articles of the portal with a search.
+|`/services/{portalKey}/knowledge/{articleKey}`|Article |The reading view of an article.
+|`/services/{portalKey}/knowledge/{articleKey}/share`|Share article|Tells others about an article.
 |`/notifications`                |Notifications         |The notifications of the user.
 |`/profile`                      |Profile               |Settings of the user.
 
@@ -526,7 +555,12 @@ The portal is served via the following endpoints:
 |------------------------------------------------------|------------------|-----------------------------------------------------------------------------------------------------
 |`/api/1/requesttypes`                                 |GET               |Lists the request types visible to the calling identity.
 |`/api/1/requesttemplates`                             |GET               |Lists the templates and service requests of a request type.
-|`/api/1/requestwizard`                                |POST              |The steps of the request wizard for a new issue.
+|`/api/1/requestwizard`                                |POST              |The steps of the request wizard that depend on the answers so far (`part`: `choice`, `details`).
+|`/api/1/knowledge`                                    |GET               |Searches the knowledge base of a portal (`portal`, `q`, paging); the entries carry their likes.
+|`/api/1/knowledge/like`                               |POST              |Gives or takes back the caller's like on an article (`portal`, `article`); `401` for a visitor.
+|`/api/1/knowledge/share`                              |GET, POST         |Tells others about an article (`identities`, `message`, `mail`); `400` with the reason when it reaches nobody.
+|`/api/1/knowledge/solutions`                          |POST              |The articles that may solve a `problem`, page by page (`page`). Writes nothing.
+|`/api/1/knowledge/article`                            |GET               |The title and the text of an article (`portal`, `article`) for reading it in the dialog; `404` for one the caller finds nowhere.
 |`/api/1/issues`                                       |GET, POST         |Lists the issues visible to the calling identity; creates one.
 |`/api/1/issues/mine/table`, `/api/1/issues/org/table` |GET               |Rows of *My Issues* and *Organization Issues* with search, WQL and quickfilters.
 |`/api/1/issues/{issueKey}`                            |GET               |Retrieves the issue projection - metadata, participants, description, comments, history, attachments.
@@ -589,6 +623,7 @@ The event payload includes:
 - **The organization is the requester's tenant**, not every tenant the workspace serves: a service desk serving two customers does not show one customer's requests to the other (it used to — the organization scope listed every issue of every workspace shared with the caller's tenant).
 - **Request types** are offered for the workspaces serving the caller's tenant (every one to an operator-side account); a customer cannot file into another service desk, not even by a hand-made request.
 - **Restricting an issue to its participants** (`Object.PortalRestricted`) takes it out of the organization scope — for a request about a person. The requester chooses it when submitting (*Visible to: my organization / only me and the people I share it with*) and changes it later on `/issues/{key}/visibility`; the change is recorded in the object's history.
+- **Articles of a knowledge base** are read by everybody who sees the portal (see *Knowledge Base* above); they have no access rule per person beyond that and their security level.
 - **Internal notes** never reach a customer (see the composer above).
 - The **administration** pages and endpoints (workspaces, classes, fields, forms, priorities, statuses, the publish toggles) demand the operator side's class administration on the route's chain (`PortalAdminAuthorization`, `PortalAdminApi.MayAdminister`); they used to answer anybody. The navigation entry is shown to operator-side accounts only (`OperatorCondition`).
 - REST: an issue the caller may not see is `404`; an action the caller may not take on an issue they see is `403` (`PortalForbiddenException`); `POST|DELETE /api/1/issues/{key}/restrict` sets the audience.

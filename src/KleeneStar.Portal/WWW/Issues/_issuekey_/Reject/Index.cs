@@ -95,7 +95,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Reject
                 PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Reject>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))?.ToString()
             );
 
-            form.Add(new PortalFormTitle(null, HeadlineResource));
+            form.Add(new PortalFormTitle(HeadlineResource));
 
             form.Add(new ControlFormItemStaticText() { Text = _ => DescriptionResource });
             form.Add(new ControlFormItemInputText("portal-reject-reason")
