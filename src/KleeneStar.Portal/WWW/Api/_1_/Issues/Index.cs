@@ -1,4 +1,12 @@
+using KleeneStar.Core.WebAttribute;
+using KleeneStar.Core.WebPortal;
+using System.Text.Json.Serialization;
+using System.Text.Json;
+using System.Collections.Generic;
+using KleeneStar.Core.WebControl;
+using KleeneStar.Core.WebRestApi;
 using KleeneStar.Portal.WebDomain;
+using KleeneStar.Portal.WebParameter;
 using KleeneStar.Portal.WebManager;
 using System;
 using System.Linq;
@@ -30,6 +38,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
     /// </remarks>
     [Title("kleenestar.portal:api.issues.title")]
     [Cache]
+    [WriteScope(Model.Entities.AccessTokenScope.WriteTickets)]
     public sealed class Index : IRestApi
     {
         /// <summary>
@@ -56,6 +65,11 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
         [Method(RequestMethod.GET)]
         public IResponse Retrieve(IRequest request)
         {
+            if (JsonApi.IsFormLoad(request))
+            {
+                return LoadForm(request);
+            }
+
             var scope = string.Equals(request?.GetParameter("scope")?.Value, "org", StringComparison.OrdinalIgnoreCase)
                 ? IssueScope.Organization
                 : IssueScope.Mine;
@@ -100,12 +114,21 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
                 return PortalApi.Error("The request body must be a JSON document with at least 'requestTypeKey' and 'title'.");
             }
 
+            // the wizard posts its one choice as "requesttype:template"
+            if (!string.IsNullOrWhiteSpace(payload.Choice))
+            {
+                var parts = payload.Choice.Split(':', 2);
+
+                payload.RequestTypeKey = parts[0];
+                payload.TemplateKey = parts.Length > 1 ? parts[1] : null;
+            }
+
             if (string.IsNullOrWhiteSpace(payload.RequestTypeKey) || string.IsNullOrWhiteSpace(payload.Title))
             {
                 return PortalApi.Error("'requestTypeKey' and 'title' are required.");
             }
 
-            return PortalApi.RunWithConflictMapping(() =>
+            return PortalApi.RunWithConflictMapping(request, () =>
             {
                 try
                 {
@@ -116,9 +139,16 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
                         payload.Description,
                         payload.Priority,
                         payload.Restricted == true
-                            || string.Equals(payload.Audience, "participants", StringComparison.OrdinalIgnoreCase));
+                            || string.Equals(payload.Audience, "participants", StringComparison.OrdinalIgnoreCase),
+                        (payload.Values ?? []).ToDictionary(x => x.Key, x => PortalFields.Text(x.Value), StringComparer.OrdinalIgnoreCase));
 
-                    return PortalApi.Created(PortalApi.ToDto(issue, includeTimeline: true));
+                    var dto = PortalApi.ToDto(issue, includeTimeline: true);
+
+                    dto.Uri = PortalHub.GetUri<global::KleeneStar.Portal.WWW.Issues._issuekey_.Index>()
+                        ?.BindParameters(new IssueKeyParameter(issue.Key))
+                        ?.ToString();
+
+                    return PortalApi.Created(dto);
                 }
                 catch (InvalidOperationException)
                 {
@@ -130,10 +160,54 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
         }
 
         /// <summary>
+        /// Answers the load of the create form: what the chosen service request presets.
+        /// </summary>
+        /// <param name="request">The load, naming the request type (<c>type</c>) and
+        /// optionally the template (<c>template</c>).</param>
+        /// <returns>The values the form opens with.</returns>
+        private static IResponse LoadForm(IRequest request)
+        {
+            var requestType = _portalManager.GetRequestType(request.GetParameter("type")?.Value);
+            var templateKey = request.GetParameter("template")?.Value;
+            var template = requestType?.Templates.FirstOrDefault(t => string.Equals(t.Key, templateKey, StringComparison.OrdinalIgnoreCase));
+
+            // the wizard loads before anything is chosen
+            if (requestType is null)
+            {
+                return JsonApi.EmptyForm();
+            }
+
+            var priority = requestType is null
+                ? null
+                : PortalPriorities.Default(_portalManager.GetPriorities(requestType.ClassId), template?.Priority);
+
+            var data = new Dictionary<string, string>
+            {
+                ["title"] = template?.Summary ?? string.Empty,
+                ["description"] = ObjectReferences.ToLinks(ProseText.ToDocument(template?.Details)) ?? string.Empty,
+                ["priority"] = priority ?? string.Empty,
+                ["audience"] = "organization"
+            };
+
+            foreach (var field in _portalManager.GetRequestForm(requestType.Key, templateKey)?.Fields ?? [])
+            {
+                if (field.Mode is Model.Entities.PortalFieldSetting.Optional or Model.Entities.PortalFieldSetting.Required)
+                {
+                    data[field.Field.Name] = field.Value ?? string.Empty;
+                }
+            }
+
+            return JsonApi.Json(new { data });
+        }
+
+        /// <summary>
         /// The JSON body accepted by <c>POST</c>.
         /// </summary>
         private sealed class CreateIssuePayload
         {
+            /// <summary>Gets or sets the wizard's choice, <c>requesttype:template</c>.</summary>
+            public string Choice { get; set; }
+
             /// <summary>Gets or sets the request type to submit against.</summary>
             public string RequestTypeKey { get; set; }
 
@@ -157,6 +231,9 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
             /// <c>organization</c> or <c>participants</c>.
             /// </summary>
             public string Audience { get; set; }
+
+            [JsonExtensionData]
+            public Dictionary<string, JsonElement> Values { get; set; }
         }
     }
 }

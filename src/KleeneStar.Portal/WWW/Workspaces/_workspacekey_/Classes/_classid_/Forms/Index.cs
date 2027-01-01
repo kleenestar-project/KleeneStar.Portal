@@ -1,3 +1,5 @@
+using KleeneStar.Portal.WebPage;
+using KleeneStar.Core.WebPortal;
 using KleeneStar.Core.WebAttribute;
 using KleeneStar.Core.WebControl;
 using KleeneStar.Core.WebParameter;
@@ -21,7 +23,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Form
     [WebIcon<RequestTypeIcon>]
     [Scope<IScopePortal>]
     [Cache]
-    public sealed class Index : IPage<VisualTreeWebApp>, IScopePortal
+    public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {
         /// <summary>Resource key for the headline.</summary>
         public const string HeadlineResource = "kleenestar.portal:admin.forms.headline";
@@ -54,7 +56,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Form
         /// </summary>
         /// <param name="renderContext">The context for rendering the page.</param>
         /// <param name="visualTree">The visual tree of the web application.</param>
-        public void Process(IRenderContext renderContext, VisualTreeWebApp visualTree)
+        public void Process(IRenderContext renderContext, VisualTreePortal visualTree)
         {
             global::KleeneStar.Portal.WebPermission.PortalAdminAuthorization.Demand(renderContext.Request);
 
@@ -103,14 +105,10 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Form
                     ?.BindParameters(classIdParam)
                     ?.BindParameters(new FormIdParameter(capturedId.ToString()));
 
-                var toggleForm = new ControlModalForm($"portal-form-portaltemplate-form-{capturedId}")
-                {
-                    Icon = _ => new IconClipboardList(),
-                    Uri = _ => toggleUri,
-                    Method = _ => WebExpress.WebCore.WebMessage.RequestMethod.POST
-                };
+                var toggleForm = PortalDataForm.Create($"portal-form-portaltemplate-form-{capturedId}", toggleUri?.ToString());
                 toggleForm.AddPrimaryButton(new ControlFormItemButtonSubmit()
                 {
+                    Icon = _ => form.PortalTemplate ? new IconXmark() : new IconCheck(),
                     Text = _ => form.PortalTemplate
                         ? "kleenestar.portal:admin.forms.action.unset-template"
                         : "kleenestar.portal:admin.forms.action.set-template"

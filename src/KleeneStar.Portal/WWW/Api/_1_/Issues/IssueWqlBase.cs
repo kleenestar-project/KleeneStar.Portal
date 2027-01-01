@@ -28,7 +28,9 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
 
         /// <summary>
         /// Creates the parser the prompt reads with: the framework's without the fields of
-        /// the classes, whose names belong to the service team, not to the customers.
+        /// the classes, whose names belong to the service team, not to the customers, and without
+        /// the text search, the labels and the conditions for open and done, which the list of
+        /// requests does not know: it searches what is typed as plain text.
         /// </summary>
         /// <returns>The parser.</returns>
         protected override WqlParser<ObjectEntity> CreateWqlParser()
@@ -39,6 +41,12 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues
             {
                 parser.RemoveAttribute(attribute.Name);
             }
+
+            parser.RemovePredicate(WqlFulltext.Name);
+            parser.RemovePredicate(WqlLabel.Name);
+            parser.RemovePredicate(WqlState.Open);
+            parser.RemovePredicate(WqlState.Done);
+            parser.Ranking = null;
 
             return parser;
         }

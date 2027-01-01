@@ -1,3 +1,5 @@
+using KleeneStar.Core.WebAttribute;
+using KleeneStar.Core.WebRestApi;
 using KleeneStar.Portal.WebDomain;
 using KleeneStar.Portal.WebManager;
 using WebExpress.WebCore.WebAttribute;
@@ -14,6 +16,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
     /// </summary>
     [Title("kleenestar.portal:api.issue.reject.title")]
     [Cache]
+    [WriteScope(Model.Entities.AccessTokenScope.WriteTickets)]
     public sealed class Reject : IRestApi
     {
         /// <summary>
@@ -29,6 +32,18 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
         /// </summary>
         public Reject()
         {
+        }
+
+        /// <summary>
+        /// Handles <c>GET {base}</c>: answers the load of the page's form, which opens on no
+        /// record.
+        /// </summary>
+        /// <param name="request">The incoming request.</param>
+        /// <returns>The empty form.</returns>
+        [Method(RequestMethod.GET)]
+        public IResponse Retrieve(IRequest request)
+        {
+            return JsonApi.EmptyForm();
         }
 
         /// <summary>
@@ -58,7 +73,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
                 return PortalApi.NotFound();
             }
 
-            return PortalApi.RunWithConflictMapping(() =>
+            return PortalApi.RunWithConflictMapping(request, () =>
             {
                 _portalManager.RejectResolution(key, payload.Reason);
                 return PortalApi.NoContent();

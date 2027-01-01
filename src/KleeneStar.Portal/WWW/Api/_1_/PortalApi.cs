@@ -1,3 +1,4 @@
+﻿using KleeneStar.Core.WebRestApi;
 using KleeneStar.Portal.WebDomain;
 using KleeneStar.Portal.WebParameter;
 using System;
@@ -6,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using WebExpress.WebCore.Internationalization;
 using WebExpress.WebCore.WebIcon;
 using WebExpress.WebCore.WebMessage;
 
@@ -79,7 +81,7 @@ namespace KleeneStar.Portal.WWW.Api._1_
         {
             return new ResponseBadRequest
             {
-                Content = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { error = message }, JsonOptions))
+                Content = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { error = message, message }, JsonOptions))
             }
                 .AddHeaderContentType("application/json");
         }
@@ -96,7 +98,7 @@ namespace KleeneStar.Portal.WWW.Api._1_
         {
             return new ResponseConflict
             {
-                Content = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { error = message }, JsonOptions))
+                Content = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { error = message, message }, JsonOptions))
             }
                 .AddHeaderContentType("application/json");
         }
@@ -111,7 +113,7 @@ namespace KleeneStar.Portal.WWW.Api._1_
         {
             return new ResponseForbidden
             {
-                Content = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { error = message }, JsonOptions))
+                Content = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { error = message, message }, JsonOptions))
             }
                 .AddHeaderContentType("application/json");
         }
@@ -125,7 +127,7 @@ namespace KleeneStar.Portal.WWW.Api._1_
         /// </summary>
         /// <param name="action">The action to execute.</param>
         /// <returns>The response produced by <paramref name="action"/>, or the refusal.</returns>
-        internal static IResponse RunWithConflictMapping(Func<IResponse> action)
+        internal static IResponse RunWithConflictMapping(IRequest request, Func<IResponse> action)
         {
             try
             {
@@ -133,12 +135,23 @@ namespace KleeneStar.Portal.WWW.Api._1_
             }
             catch (KleeneStar.Portal.WebManager.PortalConflictException ex)
             {
-                return Conflict(ex.Message);
+                return Conflict(Translate(request, ex.Message));
             }
             catch (KleeneStar.Portal.WebManager.PortalForbiddenException ex)
             {
-                return Forbidden(ex.Message);
+                return Forbidden(Translate(request, ex.Message));
             }
+        }
+
+        /// <summary>
+        /// Translates a refusal that names a resource; a plain message stays as it is.
+        /// </summary>
+        /// <param name="request">The request whose language is used.</param>
+        /// <param name="message">The message or resource key.</param>
+        /// <returns>The text.</returns>
+        internal static string Translate(IRequest request, string message)
+        {
+            return I18N.Translate(request, message);
         }
 
         /// <summary>
@@ -159,25 +172,10 @@ namespace KleeneStar.Portal.WWW.Api._1_
         /// <returns><see langword="true"/> when the body parsed successfully.</returns>
         internal static bool TryReadBody<T>(IRequest request, out T payload)
         {
-            payload = default;
+            // the pages' forms may post form data rather than JSON; the core's reader takes both
+            payload = JsonApi.Read<T>(request);
 
-            try
-            {
-                var content = (request as Request)?.Content;
-
-                if (content is not { Length: > 0 })
-                {
-                    return false;
-                }
-
-                payload = JsonSerializer.Deserialize<T>(content, JsonOptions);
-
-                return payload is not null;
-            }
-            catch (JsonException)
-            {
-                return false;
-            }
+            return payload is not null;
         }
 
         /// <summary>
@@ -420,6 +418,9 @@ namespace KleeneStar.Portal.WWW.Api._1_
         /// </summary>
         internal sealed class IssueDto
         {
+            /// <summary>Gets or sets the address of the issue's page, set on a create.</summary>
+            public string Uri { get; set; }
+
             /// <summary>Gets or sets the issue key.</summary>
             public string Key { get; init; }
 

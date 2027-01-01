@@ -1,3 +1,4 @@
+using KleeneStar.Portal.WebPage;
 using KleeneStar.Core.WebAttribute;
 using KleeneStar.Core.WebControl;
 using KleeneStar.Core.WebParameter;
@@ -25,7 +26,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fiel
     [WebIcon<RequestTypeIcon>]
     [Scope<IScopePortal>]
     [Cache]
-    public sealed class Index : IPage<VisualTreeWebApp>, IScopePortal
+    public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {
         /// <summary>Resource key for the headline.</summary>
         public const string HeadlineResource = "kleenestar.portal:admin.fields.headline";
@@ -73,7 +74,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fiel
         /// </summary>
         /// <param name="renderContext">The context for rendering the page.</param>
         /// <param name="visualTree">The visual tree of the web application.</param>
-        public void Process(IRenderContext renderContext, VisualTreeWebApp visualTree)
+        public void Process(IRenderContext renderContext, VisualTreePortal visualTree)
         {
             global::KleeneStar.Portal.WebPermission.PortalAdminAuthorization.Demand(renderContext.Request);
 
@@ -127,7 +128,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fiel
                 Label = _ => "kleenestar.portal:admin.fields.column.description",
                 Required = _ => false
             });
-            addForm.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => "kleenestar.portal:admin.fields.action.add" });
+            addForm.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => "kleenestar.portal:admin.fields.action.add", Icon = _ => new IconPlus() });
             visualTree.Content.MainPanel.AddPrimary(addForm);
 
             var fields = _portalManager.GetFields(classId);
@@ -189,7 +190,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fiel
                 {
                     Label = _ => "kleenestar.portal:admin.fields.column.description"
                 });
-                editForm.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => "kleenestar.portal:admin.fields.action.save" });
+                editForm.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => "kleenestar.portal:admin.fields.action.save", Icon = _ => new IconSave() });
 
                 var copyForm = new ControlModalForm($"portal-field-copy-form-{capturedId}")
                 {
@@ -197,7 +198,7 @@ namespace KleeneStar.Portal.WWW.Workspaces._workspacekey_.Classes._classid_.Fiel
                     Uri = _ => copyUri,
                     Method = _ => WebExpress.WebCore.WebMessage.RequestMethod.POST
                 };
-                copyForm.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => "kleenestar.portal:admin.fields.action.copy" });
+                copyForm.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => "kleenestar.portal:admin.fields.action.copy", Icon = _ => new IconCopy() });
 
                 var deleteForm = new ControlModalFormConfirmDelete($"portal-field-delete-form-{capturedId}")
                 {

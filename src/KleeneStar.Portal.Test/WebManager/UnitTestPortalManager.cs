@@ -14,7 +14,7 @@ namespace KleeneStar.Portal.Test.WebManager
     /// resolution confirmation flow.
     /// </summary>
     [Collection("NonParallelTests")]
-    public class UnitTestPortalManager
+    public partial class UnitTestPortalManager
     {
         private static readonly Guid WorkspaceId = Guid.Parse("11A1B1C1-D1E1-4F11-8111-A11111111111");
         private static readonly Guid IncidentClassId = Guid.Parse("22A2B2C2-D2E2-4F22-8222-A22222222222");

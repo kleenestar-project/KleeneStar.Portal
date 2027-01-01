@@ -2,7 +2,7 @@
 
 	<PropertyGroup>
 		<TargetFramework>net11.0</TargetFramework>
-		<Version>0.0.5-alpha</Version>
+		<Version>0.0.6-alpha</Version>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<RepositoryUrl>https://github.com/kleenestar-project/KleeneStar.Portal</RepositoryUrl>
 		<EnableDynamicLoading>true</EnableDynamicLoading>
@@ -15,6 +15,44 @@
 	<ItemGroup>
 		<EmbeddedResource Include="Assets/**/*.*">
 			<LogicalName>$(MSBuildProjectName).Assets.%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
+
+	<!-- the portal signs in at the core's endpoint; the question for the second factor is the
+	     core's too, served from this plugin because includes belong to one application -->
+	<ItemGroup>
+		<EmbeddedResource Include="..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\js\kleenestar.core.secondfactor*.js">
+			<LogicalName>$(MSBuildProjectName).Assets.js\%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\js\i18n\*.js">
+			<LogicalName>$(MSBuildProjectName).Assets.js\i18n\core\%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\css\kleenestar.secondfactor.css">
+			<LogicalName>$(MSBuildProjectName).Assets.css\%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
+
+	<!-- so are the identity providers the sign-in offers when the installation accepts no other -->
+	<ItemGroup>
+		<EmbeddedResource Include="..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\js\kleenestar.core.signin.js">
+			<LogicalName>$(MSBuildProjectName).Assets.js\%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
+
+	<!-- keyboard, names and contrast are the same question in both applications -->
+	<ItemGroup>
+		<EmbeddedResource Include="..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\js\kleenestar.core.accessibility.js">
+			<LogicalName>$(MSBuildProjectName).Assets.js\%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\css\kleenestar.accessibility.css">
+			<LogicalName>$(MSBuildProjectName).Assets.css\%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
+
+	<!-- a dialog shows the icon of the page it loads in both applications -->
+	<ItemGroup>
+		<EmbeddedResource Include="..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\js\kleenestar.core.modal.icon.js">
+			<LogicalName>$(MSBuildProjectName).Assets.js\%(Filename)%(Extension)</LogicalName>
 		</EmbeddedResource>
 	</ItemGroup>
 

@@ -1,8 +1,11 @@
+﻿using KleeneStar.Core.WebPortal;
+using KleeneStar.Core.WebControl;
 using KleeneStar.Core;
 using KleeneStar.Core.WebManager;
 using KleeneStar.Core.WebParameter;
 using KleeneStar.Core.WebPermission;
 using KleeneStar.Core.WebPermissions;
+using KleeneStar.Core.WebRestApi;
 using KleeneStar.Model.Entities;
 using KleeneStar.Portal.WebDomain;
 using System;
@@ -57,7 +60,7 @@ namespace KleeneStar.Portal.WebManager
     /// they filed in it.
     /// </para>
     /// </remarks>
-    public sealed class PortalManager : IPortalManager
+    public sealed partial class PortalManager : IPortalManager
     {
         private readonly IComponentHub _componentHub;
         private readonly IHttpServerContext _httpServerContext;
@@ -152,11 +155,86 @@ namespace KleeneStar.Portal.WebManager
         }
 
         /// <inheritdoc/>
+        public IReadOnlyList<ShareTarget> GetShareTargets()
+        {
+            return GetShareTargets(null);
+        }
+
+        /// <summary>
+        /// Lists what the caller may share a request with: the accounts of the own tenant and
+        /// of the own organizations, the groups the caller is a member of and the own
+        /// organizations. An administrator is offered all of them.
+        /// </summary>
+        /// <param name="callerId">The caller or <see langword="null"/> for the current identity.</param>
+        /// <returns>The targets, organizations first, then groups, then accounts.</returns>
+        public IReadOnlyList<ShareTarget> GetShareTargets(Guid? callerId)
+        {
+            var viewer = Viewer.Resolve(callerId);
+            if (viewer.Id == Guid.Empty)
+            {
+                return [];
+            }
+
+            var administrator = AccountAuthorization.IsAdministrator(viewer.Id);
+            var organizations = administrator
+                ? CoreHub.OrganizationManager.GetOrganizations()
+                : [.. CoreHub.OrganizationManager.GetOrganizationsOf(viewer.Id)
+                    // who belongs to an organization may also share with its sub-organizations
+                    .SelectMany(x => CoreHub.OrganizationManager.GetDescendantsOf(x.Id).Prepend(x))
+                    .DistinctBy(x => x.Id)];
+            var own = CoreHub.OrganizationManager.GroupsOf(viewer.Id).ToHashSet();
+            var circle = organizations.SelectMany(CoreHub.OrganizationManager.MembersOf).ToHashSet();
+
+            var groups = CoreHub.GroupManager.GetGroups(new Query<Group>())
+                .Where(g => g.Id != Group.AuthenticatedId && g.Id != Group.AnonymousId)
+                .Where(g => administrator || own.Contains(g.Id))
+                .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase);
+
+            var persons = CoreHub.IdentityManager.GetIdentities(new Query<Identity>())
+                .Where(i => i.State == IdentityState.Active && i.Id != viewer.Id)
+                .Where(i => administrator || (viewer.TenantId is Guid tenantId && i.TenantId == tenantId) || circle.Contains(i.Id))
+                .OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase);
+
+            return
+            [
+                .. organizations.Select(o => new ShareTarget(ShareTarget.Organization(o.Id), o.Name)),
+                .. groups.Select(g => new ShareTarget(ShareTarget.Group(g.Id), g.Name)),
+                .. persons.Select(i => new ShareTarget(ShareTarget.Person(i.Id), i.Name))
+            ];
+        }
+
+        /// <summary>
+        /// Names the groups and organizations a request is shared with.
+        /// </summary>
+        /// <param name="objectId">The request.</param>
+        /// <returns>The entries as participants without an address.</returns>
+        private static IEnumerable<IssueParticipant> SharedAudiences(Guid objectId)
+        {
+            var shares = CoreHub.ShareManager.GetAudienceShares().Where(x => x.ObjectId == objectId).ToList();
+            if (shares.Count == 0)
+            {
+                return [];
+            }
+
+            var organizations = CoreHub.OrganizationManager.GetOrganizations().ToDictionary(x => x.Id, x => x.Name);
+            var groups = CoreHub.GroupManager.GetGroups(new Query<Group>()).ToDictionary(x => x.Id, x => x.Name);
+
+            return shares.Select(x => x.OrganizationId is Guid organizationId
+                    ? (organizations.TryGetValue(organizationId, out var organization)
+                        ? new IssueParticipant { Id = ShareTarget.Organization(organizationId), Name = organization }
+                        : null)
+                    : (x.GroupId is Guid groupId && groups.TryGetValue(groupId, out var group)
+                        ? new IssueParticipant { Id = ShareTarget.Group(groupId), Name = group }
+                        : null))
+                .Where(x => x is not null);
+        }
+
+        /// <inheritdoc/>
         public IReadOnlyList<IRequestType> GetRequestTypes()
         {
             var viewer = Viewer.Resolve(null);
 
-            return [.. GetPortalClasses().Where(viewer.Offers).Select(BuildRequestType)];
+            return [.. GetOfferedClasses(viewer).Select(BuildRequestType)];
         }
 
         /// <inheritdoc/>
@@ -273,7 +351,41 @@ namespace KleeneStar.Portal.WebManager
         }
 
         /// <inheritdoc/>
-        public IIssue CreateIssue(string requestTypeKey, string templateKey, string title, string description, string priority, bool restricted = false)
+        public IssueCapabilities GetCapabilities(string issueKey)
+        {
+            var viewer = Viewer.Resolve(null);
+            var entity = ResolveIssueObject(issueKey, viewer, out var cls, out var access);
+
+            if (entity is null || viewer.Id == Guid.Empty)
+            {
+                return IssueCapabilities.None;
+            }
+
+            var owner = access is IssueAccess.Requester or IssueAccess.System;
+            var watching = CoreHub.WatcherManager.GetWatchers(entity.Id).Any(w => w.IdentityId == viewer.Id);
+
+            // the request of an archived workspace can be read and followed, nothing more
+            if (WorkspaceArchive.IsArchived(entity.WorkspaceId))
+            {
+                return new IssueCapabilities { IsWatching = watching };
+            }
+
+            return new IssueCapabilities
+            {
+                CanComment = true,
+                CanWriteInternal = CommentAudienceOf(entity, viewer).MayWriteInternal,
+                CanShare = owner || access == IssueAccess.Participant,
+                CanDelete = owner,
+                CanResolve = owner && ResolvePortalState(entity.Id, BuildClassContext(cls)) == PortalIssueState.Resolved,
+                CanRestrict = owner
+                    || (access == IssueAccess.ServiceTeam
+                        && CoreHub.PermissionManager?.IsGranted(viewer.Id, typeof(ObjectUpdatePermission), PageAuthorization.ChainOf(entity)) != false),
+                IsWatching = watching
+            };
+        }
+
+        /// <inheritdoc/>
+        public IIssue CreateIssue(string requestTypeKey, string templateKey, string title, string description, string priority, bool restricted = false, IReadOnlyDictionary<string, string> values = null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(requestTypeKey);
             ArgumentException.ThrowIfNullOrWhiteSpace(title);
@@ -289,18 +401,58 @@ namespace KleeneStar.Portal.WebManager
             {
                 // a request type the caller is not offered does not exist for them, whatever its
                 // key - a customer cannot file into a workspace that does not serve their tenant
-                var cls = GetPortalClasses()
-                    .Where(viewer.Offers)
+                var cls = GetOfferedClasses(viewer)
                     .FirstOrDefault(c => string.Equals(RequestTypeKey(c), Slug(requestTypeKey), StringComparison.OrdinalIgnoreCase))
                     ?? throw new InvalidOperationException($"Request type '{requestTypeKey}' not found.");
 
                 var context = BuildClassContext(cls);
 
-                // a template is a portal-flagged form of the class; it currently
-                // contributes its description as a prefill when none was supplied.
-                var template = string.IsNullOrWhiteSpace(templateKey)
+                // a service request presets values; a portal-flagged form contributes its
+                // description as a prefill when none was supplied
+                var serviceRequest = FindServiceRequest(cls.Id, templateKey);
+                var form = string.IsNullOrWhiteSpace(templateKey) || serviceRequest is not null
                     ? null
                     : context.Templates.FirstOrDefault(f => string.Equals(Slug(f.Name), Slug(templateKey), StringComparison.OrdinalIgnoreCase));
+
+                // a named template that is gone (archived, deleted, not offered to the caller)
+                // must not turn into a blank request without its fields and security level
+                if (!string.IsNullOrWhiteSpace(templateKey) && serviceRequest is null && form is null)
+                {
+                    throw new InvalidOperationException($"Template '{templateKey}' not found.");
+                }
+
+                var presets = serviceRequest is null
+                    ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    : new Dictionary<string, string>(CoreHub.TemplateManager.GetPresets(serviceRequest.Id), StringComparer.OrdinalIgnoreCase);
+
+                // a service request decides which fields the requester fills
+                var definition = ServicePortalManager.FormOf(cls, serviceRequest);
+                var describes = definition.DescriptionMode is PortalFieldSetting.Optional or PortalFieldSetting.Required;
+
+                if (!describes || ProseText.IsEmpty(description))
+                {
+                    if (definition.DescriptionMode == PortalFieldSetting.Required)
+                    {
+                        throw new PortalConflictException("kleenestar.portal:create.refused.required");
+                    }
+
+                    description = null;
+                }
+
+                if (definition.PriorityMode is PortalFieldSetting.Hidden or PortalFieldSetting.ReadOnly)
+                {
+                    priority = null;
+                }
+                else if (definition.PriorityMode == PortalFieldSetting.Required
+                    && string.IsNullOrWhiteSpace(priority)
+                    && ResolvePriority(cls.Id, null) is not null)
+                {
+                    // a class without priorities offers no choice, so none can be demanded
+                    throw new PortalConflictException("kleenestar.portal:create.refused.required");
+                }
+
+                TakeOver(definition, values, presets);
+                priority = string.IsNullOrWhiteSpace(priority) ? presets.GetValueOrDefault("Priority") : priority;
 
                 var workspace = CoreHub.WorkspaceManager.GetWorkspace(cls.WorkspaceId);
                 Guid? me = viewer.Id == Guid.Empty ? null : viewer.Id;
@@ -310,15 +462,15 @@ namespace KleeneStar.Portal.WebManager
                 {
                     Key = CoreHub.ObjectManager.NextObjectKey(cls.WorkspaceId) ?? NextFallbackKey(workspace),
                     Summary = title,
-                    Description = string.IsNullOrWhiteSpace(description)
-                        ? template?.Description ?? string.Empty
-                        : description,
+                    Description = !string.IsNullOrWhiteSpace(description)
+                        ? ProseText.ForStorage(description)
+                        : presets.GetValueOrDefault("Description") ?? form?.Description ?? string.Empty,
                     Icon = cls.Icon,
                     State = WorkspaceState.Active,
                     WorkspaceId = cls.WorkspaceId,
                     Workspace = null,
                     ClassId = cls.Id,
-                    SecurityLevelId = CoreHub.SecurityLevelManager?.GetDefaultSecurityLevel(cls.Id)?.Id,
+                    SecurityLevelId = ResolveSecurityLevel(cls.Id, presets),
                     PortalRestricted = restricted,
                     CreatorId = me,
                     UpdaterId = me,
@@ -327,6 +479,11 @@ namespace KleeneStar.Portal.WebManager
                 };
 
                 CoreHub.ObjectManager.Add(entity);
+
+                if (serviceRequest is not null)
+                {
+                    CoreHub.ServicePortalManager.RecordServiceRequest(entity.Id, serviceRequest);
+                }
 
                 // stamp the initial workflow status (the To-Do-category status of the class)
                 var initialStatus = context.Statuses
@@ -346,6 +503,8 @@ namespace KleeneStar.Portal.WebManager
                     SetFieldValue(entity.Id, context.PriorityField.Id, resolvedPriority.Name);
                 }
 
+                ApplyPresets(entity.Id, context, presets);
+
                 // the requester always watches their own submission
                 if (me is Guid requesterId)
                 {
@@ -363,6 +522,21 @@ namespace KleeneStar.Portal.WebManager
         /// <inheritdoc/>
         public IIssue AddComment(string issueKey, string text, string visibility)
         {
+            return Comment(issueKey, text, visibility, null, out _);
+        }
+
+        /// <summary>
+        /// Stores a comment or a reply of the caller on a request.
+        /// </summary>
+        /// <param name="issueKey">The request.</param>
+        /// <param name="text">The text.</param>
+        /// <param name="visibility">The audience token.</param>
+        /// <param name="parentId">The comment answered, or null.</param>
+        /// <param name="commentId">The identifier of the stored comment.</param>
+        /// <returns>The request, or null when the caller may not see it.</returns>
+        private IIssue Comment(string issueKey, string text, string visibility, Guid? parentId, out Guid commentId)
+        {
+            commentId = Guid.Empty;
             ArgumentException.ThrowIfNullOrWhiteSpace(text);
 
             var viewer = Viewer.Resolve(null);
@@ -376,6 +550,8 @@ namespace KleeneStar.Portal.WebManager
             {
                 throw new PortalForbiddenException("A comment needs an author.");
             }
+
+            RefuseArchived(entity);
 
             // an unknown token widens rather than narrows: CommentVisibilityExtensions.Parse
             // reads anything it does not recognise as Public, so a client that misspells the
@@ -392,10 +568,11 @@ namespace KleeneStar.Portal.WebManager
 
             var now = DateTime.UtcNow;
 
-            var comment = new Comment
+            var comment = new global::KleeneStar.Model.Entities.Comment
             {
                 ObjectId = entity.Id,
                 AuthorId = viewer.Id,
+                ParentCommentId = parentId,
                 Content = text,
                 State = CommentState.Active,
                 Visibility = audience,
@@ -404,6 +581,7 @@ namespace KleeneStar.Portal.WebManager
             };
 
             CoreHub.CommentManager.Add(comment);
+            commentId = comment.Id;
             Touch(entity, now, viewer);
 
             var issue = BuildIssue(entity, cls, viewer);
@@ -414,6 +592,85 @@ namespace KleeneStar.Portal.WebManager
             IssueUpdated?.Invoke(this, issue);
 
             return issue;
+        }
+
+        /// <summary>
+        /// Stores a comment or a reply of the conversation of a request.
+        /// </summary>
+        /// <param name="issueKey">The request.</param>
+        /// <param name="text">The text.</param>
+        /// <param name="visibility">The audience token.</param>
+        /// <param name="parentId">The comment answered, or null.</param>
+        /// <returns>The identifier of the comment, or an empty one when the caller may not see the request.</returns>
+        public Guid AddThreadComment(string issueKey, string text, string visibility, Guid? parentId)
+        {
+            Comment(issueKey, text, visibility, parentId, out var commentId);
+
+            return commentId;
+        }
+
+        /// <summary>
+        /// Reads who the caller is in the conversation of a request.
+        /// </summary>
+        /// <param name="issueKey">The request.</param>
+        /// <returns>The conversation, or null when the caller may not see the request.</returns>
+        public IssueThread GetThread(string issueKey)
+        {
+            var viewer = Viewer.Resolve(null);
+            var entity = ResolveIssueObject(issueKey, viewer, out _, out _);
+
+            if (entity is null || viewer.Id == Guid.Empty)
+            {
+                return null;
+            }
+
+            var audience = CommentAudienceOf(entity, viewer);
+            var count = CoreHub.CommentManager.GetComments(entity.Id)
+                .Count(x => x.State != CommentState.Deleted && KleeneStar.Core.WebPermission.CommentAudience.Reaches(x, audience.SeesInternal));
+
+            return new IssueThread(entity.Id, viewer.Id, audience.SeesInternal, audience.MayWriteInternal, count, WorkspaceArchive.IsArchived(entity.WorkspaceId));
+        }
+
+        /// <summary>
+        /// Deletes an issue. Only the requester decides that their request goes; the service
+        /// team removes an object in KleeneStar.
+        /// </summary>
+        /// <param name="issueKey">The issue key.</param>
+        /// <returns><see langword="false"/> for an issue the caller does not see.</returns>
+        /// <exception cref="PortalForbiddenException">The caller is not the requester.</exception>
+        /// <exception cref="PortalConflictException">The issue has sub-objects.</exception>
+        public bool DeleteIssue(string issueKey)
+        {
+            var viewer = Viewer.Resolve(null);
+            var entity = ResolveIssueObject(issueKey, viewer, out _, out var access);
+
+            if (entity is null)
+            {
+                return false;
+            }
+
+            if (access is not (IssueAccess.Requester or IssueAccess.System))
+            {
+                throw new PortalForbiddenException("Only the requester deletes a request.");
+            }
+
+            RefuseArchived(entity);
+
+            // the portal's own access rule has decided: a customer holds no grant on the
+            // workspace, so the manager's read would not find their own request
+            using (CoreHub.SecurityLevelManager.BeginUnrestricted())
+            {
+                try
+                {
+                    CoreHub.ObjectManager.Remove(entity.Id);
+                }
+                catch (HierarchyConflictException)
+                {
+                    throw new PortalConflictException("kleenestar.portal:delete.refused.children");
+                }
+            }
+
+            return true;
         }
 
         /// <inheritdoc/>
@@ -435,25 +692,39 @@ namespace KleeneStar.Portal.WebManager
                 throw new PortalForbiddenException("Only the participants of an issue share it.");
             }
 
+            RefuseArchived(entity);
+
             var added = 0;
 
-            // the share dialog offers the caller's organization, and what it did not offer is
-            // not accepted from a hand-made request either (concept: a cross-tenant share is
-            // refused); an identity outside it is skipped, not shared
-            var organization = GetOrganizationMembers(viewer.Id)
-                .Select(m => m.Id)
-                .Where(id => !string.IsNullOrWhiteSpace(id))
+            // what the share dialog did not offer is not accepted from a hand-made request
+            // either: a target outside the caller's reach is skipped, not shared
+            var offered = GetShareTargets(viewer.Id)
+                .Select(x => x.Id)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             foreach (var raw in identityIds)
             {
-                if (!Guid.TryParse(raw, out var identityId) || !organization.Contains(identityId.ToString()))
+                // a plain identifier names an account
+                var value = Guid.TryParse(raw, out var plain) ? ShareTarget.Person(plain) : raw;
+                if (value is null || !offered.Contains(value) || !ShareTarget.TryParse(value, out var kind, out var targetId))
                 {
                     continue;
                 }
 
-                var before = CoreHub.ShareManager.GetShares(entity.Id).Any(s => s.IdentityId == identityId);
-                if (!before && CoreHub.ShareManager.Add(entity.Id, identityId) is not null)
+                if (kind == ShareTarget.PersonKind)
+                {
+                    var before = CoreHub.ShareManager.GetShares(entity.Id).Any(s => s.IdentityId == targetId);
+                    if (!before && CoreHub.ShareManager.Add(entity.Id, targetId) is not null)
+                    {
+                        added++;
+                    }
+                }
+                else if (CoreHub.ShareManager.AddAudience
+                (
+                    entity.Id,
+                    kind == ShareTarget.GroupKind ? targetId : null,
+                    kind == ShareTarget.OrganizationKind ? targetId : null
+                ))
                 {
                     added++;
                 }
@@ -485,7 +756,13 @@ namespace KleeneStar.Portal.WebManager
                 return null;
             }
 
-            var parsed = Guid.TryParse(identityId, out var id) ? id : Guid.Empty;
+            Guid parsed;
+            var audienceKind = default(char);
+            if (!Guid.TryParse(identityId, out parsed) && ShareTarget.TryParse(identityId, out var kind, out var targetId))
+            {
+                audienceKind = kind == ShareTarget.PersonKind ? default : kind;
+                parsed = targetId;
+            }
 
             // the requester decides who shares their request; anyone it was shared with may
             // leave it, but not show somebody else the door
@@ -497,7 +774,14 @@ namespace KleeneStar.Portal.WebManager
                 throw new PortalForbiddenException("Only the requester revokes a share of somebody else.");
             }
 
-            var removed = parsed != Guid.Empty && CoreHub.ShareManager.Remove(entity.Id, parsed);
+            var removed = parsed != Guid.Empty && (audienceKind == default
+                ? CoreHub.ShareManager.Remove(entity.Id, parsed)
+                : CoreHub.ShareManager.RemoveAudience
+                (
+                    entity.Id,
+                    audienceKind == ShareTarget.GroupKind ? parsed : null,
+                    audienceKind == ShareTarget.OrganizationKind ? parsed : null
+                ));
 
             if (removed)
             {
@@ -540,6 +824,8 @@ namespace KleeneStar.Portal.WebManager
                 throw new PortalForbiddenException("Only the requester changes who sees the issue.");
             }
 
+            RefuseArchived(entity);
+
             if (entity.PortalRestricted == restricted)
             {
                 return BuildIssue(entity, cls, viewer);
@@ -578,6 +864,7 @@ namespace KleeneStar.Portal.WebManager
             }
 
             RequireRequester(access);
+            RefuseArchived(entity);
 
             var context = BuildClassContext(cls);
             var current = BuildIssue(entity, cls, viewer);
@@ -636,6 +923,7 @@ namespace KleeneStar.Portal.WebManager
             }
 
             RequireRequester(access);
+            RefuseArchived(entity);
 
             var context = BuildClassContext(cls);
             var current = BuildIssue(entity, cls, viewer);
@@ -971,6 +1259,20 @@ namespace KleeneStar.Portal.WebManager
         }
 
         /// <summary>
+        /// Refuses to change a request whose workspace is archived. A customer holds no grant on
+        /// the workspace, so the permission check that protects its content is not asked here.
+        /// </summary>
+        /// <param name="entity">The request.</param>
+        /// <exception cref="PortalForbiddenException">The workspace is archived.</exception>
+        private static void RefuseArchived(ObjectEntity entity)
+        {
+            if (WorkspaceArchive.IsArchived(entity.WorkspaceId))
+            {
+                throw new PortalForbiddenException("kleenestar.portal:archived.refused");
+            }
+        }
+
+        /// <summary>
         /// Refuses an action that belongs to the requester alone - accepting or rejecting the
         /// resolution of their request.
         /// </summary>
@@ -1126,6 +1428,17 @@ namespace KleeneStar.Portal.WebManager
         }
 
         /// <summary>
+        /// Returns the classes a caller may file a request in. The requests of an archived
+        /// workspace stay readable, but it takes no new ones.
+        /// </summary>
+        /// <param name="viewer">The caller.</param>
+        /// <returns>The classes.</returns>
+        private static IEnumerable<Class> GetOfferedClasses(Viewer viewer)
+        {
+            return GetPortalClasses().Where(viewer.Offers).Where(x => !WorkspaceArchive.IsArchived(x.WorkspaceId));
+        }
+
+        /// <summary>
         /// Projects a portal-visible class to its request-type representation,
         /// including the portal-flagged forms as templates.
         /// </summary>
@@ -1133,18 +1446,20 @@ namespace KleeneStar.Portal.WebManager
         /// <returns>The request-type projection.</returns>
         private static RequestType BuildRequestType(Class cls)
         {
-            var templates = GetPortalTemplatesList(cls.Id)
-                .Select(f => new TemplateProjection
+            // the service requests come first: they are what a customer is meant to order from
+            var templates = GetServiceRequestTemplates(cls.Id)
+                .Select(ToTemplate)
+                .Concat(GetPortalTemplatesList(cls.Id).Select(f => (ITemplate)new TemplateProjection
                 {
                     Key = Slug(f.Name),
                     Title = f.Name,
                     Description = f.Description
-                })
-                .Cast<ITemplate>()
+                }))
                 .ToList();
 
             return new RequestType
             {
+                ClassId = cls.Id,
                 Key = RequestTypeKey(cls),
                 Title = cls.Name,
                 Description = cls.Description,
@@ -1407,6 +1722,7 @@ namespace KleeneStar.Portal.WebManager
                 .OrderBy(s => s.Created)
                 .Select(s => ToParticipant(ResolveIdentity(s.IdentityId, s.Identity)))
                 .Where(p => p is not null)
+                .Concat(shares is null ? [] : SharedAudiences(entity.Id))
                 .ToList();
             var watching = (watchers ?? [])
                 .OrderBy(w => w.Created)
@@ -1816,7 +2132,7 @@ namespace KleeneStar.Portal.WebManager
                 Role = isRequester ? "Requester" : "Service Team",
                 Visibility = comment.Visibility.Token(),
                 Timestamp = comment.Created,
-                Text = comment.Content
+                Text = ProseText.ToPlainText(comment.Content)
             };
         }
 
@@ -2017,7 +2333,7 @@ namespace KleeneStar.Portal.WebManager
                     return IssueAccess.Requester;
                 }
 
-                if (shares?.Any(s => s.IdentityId == Id) == true)
+                if (shares?.Any(s => s.IdentityId == Id) == true || IsReachedByAudience(entity))
                 {
                     return IssueAccess.Participant;
                 }
@@ -2046,6 +2362,51 @@ namespace KleeneStar.Portal.WebManager
             /// </summary>
             /// <param name="classId">The class.</param>
             /// <returns>The readable ids.</returns>
+            /// <summary>
+            /// Tells whether an issue was shared with a group or an organization of the
+            /// caller. An organization reaches all who belong to it; a group reaches those of
+            /// its members who also belong to the circle of the requester - the same tenant
+            /// or a common organization - so that a group spanning customers opens nothing
+            /// across them.
+            /// </summary>
+            /// <param name="entity">The issue.</param>
+            /// <returns>True when a share reaches the caller and clearance allows it.</returns>
+            private bool IsReachedByAudience(ObjectEntity entity)
+            {
+                _audience ??= CoreHub.ShareManager.GetAudienceShares().ToLookup(x => x.ObjectId);
+
+                if (!_audience.Contains(entity.Id))
+                {
+                    return false;
+                }
+
+                _groups ??= [.. CoreHub.OrganizationManager.GroupsOf(Id)];
+                _organizations ??= [.. CoreHub.OrganizationManager.GetOrganizationsOf(Id)];
+
+                var reached = _audience[entity.Id].Any(share =>
+                    (share.OrganizationId is Guid organizationId && _organizations.Any(o => o.Id == organizationId))
+                    || (share.GroupId is Guid groupId && _groups.Contains(groupId)
+                        && (TenantOf(entity.CreatorId) == TenantId
+                            || _organizations.Any(o => entity.CreatorId is Guid creator && CoreHub.OrganizationManager.MembersOf(o).Contains(creator)))));
+
+                return reached && CoreHub.SecurityLevelManager?.IsCleared(Id, entity.SecurityLevelId) != false;
+            }
+
+            /// <summary>
+            /// The shares with groups and organizations by object, read once.
+            /// </summary>
+            private ILookup<Guid, ObjectAudienceShare> _audience;
+
+            /// <summary>
+            /// The groups of the caller, read once.
+            /// </summary>
+            private HashSet<Guid> _groups;
+
+            /// <summary>
+            /// The organizations of the caller, read once.
+            /// </summary>
+            private List<Organization> _organizations;
+
             public IReadOnlySet<Guid> ReadableIds(Guid classId)
             {
                 return CoreHub.ObjectManager

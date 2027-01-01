@@ -1,3 +1,5 @@
+using KleeneStar.Portal.WebPage;
+using KleeneStar.Core.WebPortal;
 using KleeneStar.Portal.WebDomain;
 using KleeneStar.Portal.WebIcon;
 using KleeneStar.Portal.WebManager;
@@ -20,9 +22,9 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Accept
     /// The page lives at <c>/portal/issues/{key}/accept</c>; the concept document
     /// abbreviates the path to <c>/t/{key}/accept</c>.
     /// </remarks>
-    [WebIcon<IssueIcon>]
+    [WebIcon<IconCheck>]
     [Scope<IScopePortal>]
-    public sealed class Index : IPage<VisualTreeWebApp>, IScopePortal
+    public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {
         /// <summary>Resource key for the headline.</summary>
         public const string HeadlineResource = "kleenestar.portal:accept.headline";
@@ -61,13 +63,12 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Accept
         /// </summary>
         /// <param name="renderContext">The context for rendering the page.</param>
         /// <param name="visualTree">The visual tree of the web application.</param>
-        public void Process(IRenderContext renderContext, VisualTreeWebApp visualTree)
+        public void Process(IRenderContext renderContext, VisualTreePortal visualTree)
         {
             var keyParameter = renderContext.Request.GetParameter<IssueKeyParameter>();
             var issue = _portalManager.GetIssue(keyParameter?.Value);
 
             visualTree.Title = HeadlineResource;
-            visualTree.Content.MainPanel.Headline.Title = HeadlineResource;
 
             if (issue is null)
             {
@@ -103,21 +104,17 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Accept
                 return;
             }
 
-            visualTree.Content.MainPanel.AddPrimary(new ControlText()
-            {
-                Text = _ => DescriptionResource,
-                TextColor = _ => new PropertyColorText(TypeColorText.Secondary),
-                Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.None, PropertySpacing.Space.None, PropertySpacing.Space.Three, PropertySpacing.Space.None)
-            });
+            var form = PortalDataForm.Create
+            (
+                "portal-accept-form",
+                PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Accept>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))?.ToString()
+            );
 
-            var form = new ControlModalForm("portal-accept-form")
-            {
-                Icon = _ => new IconCheck(),
-                Uri = _ => PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Accept>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))
-            };
+            form.Add(new PortalFormTitle(null, HeadlineResource));
 
-            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource });
-            form.AddPrimaryButton(new ControlFormItemButton() { Text = _ => CancelResource });
+            // a dialog takes over the form alone, so what the reader is told belongs into it
+            form.Add(new ControlFormItemStaticText() { Text = _ => DescriptionResource });
+            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource, Icon = _ => new IconCheck() });
             visualTree.Content.MainPanel.AddPrimary(form);
         }
     }

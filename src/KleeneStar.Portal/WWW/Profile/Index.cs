@@ -1,3 +1,4 @@
+using KleeneStar.Portal.WebPage;
 using KleeneStar.Portal.WebManager;
 using KleeneStar.Portal.WebScope;
 using WebExpress.WebApp.WebPage;
@@ -20,7 +21,7 @@ namespace KleeneStar.Portal.WWW.Profile
     [WebIcon<IconCircleUser>]
     [Title("kleenestar.portal:profile.title")]
     [Scope<IScopePortal>]
-    public sealed class Index : IPage<VisualTreeWebApp>, IScopePortal
+    public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {
         private readonly IPortalManager _portalManager;
 
@@ -38,7 +39,7 @@ namespace KleeneStar.Portal.WWW.Profile
         /// </summary>
         /// <param name="renderContext">The context for rendering the page.</param>
         /// <param name="visualTree">The visual tree of the web application.</param>
-        public void Process(IRenderContext renderContext, VisualTreeWebApp visualTree)
+        public void Process(IRenderContext renderContext, VisualTreePortal visualTree)
         {
             var current = _portalManager.CurrentUser;
 

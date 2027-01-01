@@ -1,4 +1,9 @@
+﻿using KleeneStar.Portal.WebPage;
+using KleeneStar.Core.WebPortal;
+using KleeneStar.Core.WebControl;
 using KleeneStar.Model.Entities;
+using WebExpress.WebApp.WebControl;
+using WebExpress.WebUI.WebIcon;
 using KleeneStar.Portal.WebAttribute;
 using KleeneStar.Portal.WebDomain;
 using KleeneStar.Portal.WebIcon;
@@ -6,6 +11,7 @@ using KleeneStar.Portal.WebManager;
 using KleeneStar.Portal.WebParameter;
 using KleeneStar.Portal.WebScope;
 using System;
+using System.Globalization;
 using System.Linq;
 using WebExpress.WebApp.WebPage;
 using WebExpress.WebCore.Internationalization;
@@ -31,7 +37,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
     [WebIcon<IssueIcon>]
     [IssueKeySegment]
     [Scope<IScopePortal>]
-    public sealed class Index : IPage<VisualTreeWebApp>, IScopePortal
+    public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {
         /// <summary>Resource key for the message shown when the issue is not visible.</summary>
         public const string NotFoundResource = "kleenestar.portal:issue.not-found";
@@ -105,6 +111,30 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
         /// <summary>Resource key for the link to the visibility page.</summary>
         public const string VisibilityChangeResource = "kleenestar.portal:issue.visibility.change";
 
+        /// <summary>Resource key for the accept action.</summary>
+        public const string AcceptResource = "kleenestar.portal:accept.submit";
+
+        /// <summary>Resource key for the reject action.</summary>
+        public const string RejectResource = "kleenestar.portal:reject.submit";
+
+        /// <summary>Resource key for the share action.</summary>
+        public const string ShareResource = "kleenestar.portal:share.submit";
+
+        /// <summary>Resource key for watching.</summary>
+        public const string WatchResource = "kleenestar.portal:issue.watch";
+
+        /// <summary>Resource key for leaving the watch list.</summary>
+        public const string UnwatchResource = "kleenestar.portal:issue.unwatch";
+
+        /// <summary>Resource key for the composer label.</summary>
+        public const string CommentLabelResource = "kleenestar.portal:issue.comment.label";
+
+        /// <summary>Resource key for the public audience.</summary>
+        public const string CommentPublicResource = "kleenestar.portal:issue.comment.public";
+
+        /// <summary>Resource key for sending a comment.</summary>
+        public const string CommentSendResource = "kleenestar.portal:issue.comment.send";
+
         /// <summary>Resource key of the " · {0}" separator used to append byline segments.</summary>
         private const string SeparatorResource = "kleenestar.portal:common.separator.value";
 
@@ -120,17 +150,246 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
         }
 
         /// <summary>
+        /// Adds what the caller may do with the issue: decide a proposed resolution, share it,
+        /// change who sees it, and watch it.
+        /// </summary>
+        /// <param name="renderContext">The context for rendering the page.</param>
+        /// <param name="visualTree">The visual tree of the web application.</param>
+        /// <param name="issue">The issue.</param>
+        /// <param name="capabilities">What the caller may do.</param>
+        private static void AddActions(IRenderContext renderContext, VisualTreePortal visualTree, IIssue issue, IssueCapabilities capabilities)
+        {
+            var key = new IssueKeyParameter(issue.Key);
+            var bar = new ControlPanel("portal-issue-actions")
+            {
+                Direction = _ => TypeDirection.Horizontal,
+                Classes = ["d-flex", "flex-wrap", "gap-2", "align-items-start", "justify-content-end"]
+            };
+
+            ControlButton Action(string id, string label, WebExpress.WebCore.WebIcon.IIcon icon, WebExpress.WebCore.WebUri.IUri page, TypeColorButton color)
+            {
+                return new ControlButton(id)
+                {
+                    Text = _ => label,
+                    Icon = _ => icon,
+                    BackgroundColor = _ => new PropertyColorButton(color),
+                    PrimaryAction = _ => new ActionModal("modal-form", page)
+                };
+            }
+
+            if (capabilities.CanResolve)
+            {
+                bar.Add(Action("portal-action-accept", AcceptResource, new IconCheck(), PortalHub.GetUri<Accept.Index>()?.BindParameters(key), TypeColorButton.Success));
+                bar.Add(Action("portal-action-reject", RejectResource, new IconBan(), PortalHub.GetUri<Reject.Index>()?.BindParameters(key), TypeColorButton.Danger));
+            }
+
+            visualTree.Content.MainPanel.Headline.AddPrimary(bar);
+
+            var more = visualTree.Content.MainPanel.Headline.More;
+
+            if (capabilities.CanRestrict)
+            {
+                var visibility = PortalHub.GetUri<Visibility.Index>()?.BindParameters(key);
+
+                more.AddPrimary(new ControlDropdownItemLink("portal-action-visibility")
+                {
+                    Text = _ => "kleenestar.portal:issue.visibility.menu",
+                    Icon = _ => new IconEye(),
+                    PrimaryAction = _ => new ActionModal("modal-form", visibility)
+                });
+            }
+
+            if (capabilities.CanDelete)
+            {
+                var delete = PortalHub.GetUri<Delete.Index>()?.BindParameters(key);
+
+                more.AddSecondary(new ControlDropdownItemLink("portal-action-delete")
+                {
+                    Text = _ => "kleenestar.portal:delete.submit",
+                    Icon = _ => new IconTrash(),
+                    Color = _ => TypeColorText.Danger,
+                    PrimaryAction = _ => new ActionModal("modal-form", delete)
+                });
+            }
+        }
+
+        /// <summary>
+        /// Creates a section of the property pane.
+        /// </summary>
+        /// <param name="id">The id of the section.</param>
+        /// <param name="header">The key of the header.</param>
+        /// <param name="icon">The icon of the header.</param>
+        /// <returns>The section.</returns>
+        private static ControlSection Section(string id, string header, WebExpress.WebCore.WebIcon.IIcon icon)
+        {
+            return new ControlSection(id)
+            {
+                Header = _ => header,
+                HeaderIcon = _ => icon,
+                Layout = _ => TypeLayoutSection.Rule
+            };
+        }
+
+        /// <summary>
+        /// Builds the people of an issue: who takes care of it, who asked and who watches.
+        /// </summary>
+        /// <param name="issue">The issue.</param>
+        /// <param name="capabilities">What the viewer may do.</param>
+        /// <returns>The section.</returns>
+        private static ControlSection People(IIssue issue, IssueCapabilities capabilities)
+        {
+            var people = new ControlPanel("portal-issue-people-list") { Classes = ["ks-people"] };
+
+            people.Add(new ObjectPersonRow("portal-issue-assignee")
+            {
+                Caption = AssigneeLabelResource,
+                Name = issue.AssigneeLabel
+            });
+
+            if (issue.Requester is not null)
+            {
+                people.Add(new ObjectPersonRow("portal-issue-requester")
+                {
+                    Caption = "kleenestar.portal:issue.requester.label",
+                    Name = issue.Requester.Name
+                });
+            }
+
+            people.Add(new ControlText()
+            {
+                Text = _ => "kleenestar.portal:issue.watchers.label",
+                Format = _ => TypeFormatText.Small,
+                Classes = ["ks-people-heading"]
+            });
+
+            foreach (var watcher in issue.Watchers)
+            {
+                people.Add(new ObjectPersonRow($"portal-issue-watcher-{watcher.Id}") { Name = watcher.Name });
+            }
+
+            if (capabilities.CanComment)
+            {
+                var watch = PortalDataForm.Create
+                (
+                    "portal-watch-form",
+                    PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Watch>()?.BindParameters(new IssueKeyParameter(issue.Key))?.ToString()
+                );
+
+                watch.Add(new PresetHiddenInput("portal-watch-value")
+                {
+                    Name = _ => "watch",
+                    Value = _ => capabilities.IsWatching ? "false" : "true"
+                });
+                watch.AddPrimaryButton(new ControlFormItemButtonSubmit()
+                {
+                    Text = _ => capabilities.IsWatching ? UnwatchResource : WatchResource,
+                    Icon = _ => capabilities.IsWatching ? new IconEyeSlash() : new IconEye(),
+                    Color = _ => new PropertyColorButton(TypeColorButton.Secondary),
+                    Outline = _ => true,
+                    Size = _ => TypeSizeButton.Small
+                });
+
+                people.Add(watch);
+            }
+
+            var section = Section("portal-issue-people", "kleenestar.portal:issue.section.people", new IconUsers());
+            section.Add(people);
+
+            return section;
+        }
+
+        /// <summary>
+        /// Builds the sharing of an issue: whom it is shared with and the way to share it.
+        /// </summary>
+        /// <param name="issue">The issue.</param>
+        /// <param name="capabilities">What the viewer may do.</param>
+        /// <returns>The section.</returns>
+        private static ControlSection Sharing(IIssue issue, IssueCapabilities capabilities)
+        {
+            var section = Section("portal-issue-sharing", "kleenestar.portal:issue.section.sharing", new IconShareNodes());
+            var list = new ControlPanel("portal-issue-shared") { Classes = ["ks-people"] };
+
+            foreach (var participant in issue.SharedWith)
+            {
+                // a group or an organization carries its kind in front of the id
+                list.Add(new ObjectPersonRow($"portal-issue-share-{participant.Id.Replace(':', '-')}")
+                {
+                    Name = participant.Name,
+                    Group = participant.Id.Contains(':')
+                });
+            }
+
+            if (issue.SharedWith.Count == 0)
+            {
+                list.Add(new ControlText()
+                {
+                    Text = _ => "kleenestar.portal:issue.share.empty",
+                    Format = _ => TypeFormatText.Small,
+                    TextColor = _ => new PropertyColorText(TypeColorText.Secondary)
+                });
+            }
+
+            section.Add(list);
+
+            if (capabilities.CanShare)
+            {
+                var share = PortalHub.GetUri<Share.Index>()?.BindParameters(new IssueKeyParameter(issue.Key));
+
+                section.Add(new ControlButton("portal-action-share")
+                {
+                    Text = _ => ShareResource,
+                    Icon = _ => new IconShareNodes(),
+                    BackgroundColor = _ => new PropertyColorButton(TypeColorButton.Secondary),
+                    Outline = _ => true,
+                    Size = _ => TypeSizeButton.Small,
+                    Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.None, PropertySpacing.Space.None, PropertySpacing.Space.Two, PropertySpacing.Space.None),
+                    PrimaryAction = _ => new ActionModal("modal-form", share)
+                });
+            }
+
+            return section;
+        }
+
+        /// <summary>
         /// Processing of the resource.
         /// </summary>
         /// <param name="renderContext">The context for rendering the page.</param>
         /// <param name="visualTree">The visual tree of the web application.</param>
-        public void Process(IRenderContext renderContext, VisualTreeWebApp visualTree)
+        public void Process(IRenderContext renderContext, VisualTreePortal visualTree)
+        {
+            Build
+            (
+                _portalManager,
+                renderContext,
+                visualTree,
+                x => visualTree.Content.MainPanel.AddPrimary(x),
+                x => visualTree.Content.Property.AddPrimary(x)
+            );
+        }
+
+        /// <summary>
+        /// Builds the issue. The page places its parts in the main column and the property
+        /// pane; the preview in the dialog places them in two columns of its own.
+        /// </summary>
+        /// <param name="portalManager">The portal manager.</param>
+        /// <param name="renderContext">The render context.</param>
+        /// <param name="visualTree">The visual tree, which carries the title and the actions.</param>
+        /// <param name="main">Takes what stands in the main column.</param>
+        /// <param name="side">Takes what stands beside it.</param>
+        internal static void Build
+        (
+            IPortalManager portalManager,
+            IRenderContext renderContext,
+            VisualTreePortal visualTree,
+            Action<IControl> main,
+            Action<IControl> side
+        )
         {
             string Translate(string key) => I18N.Translate(renderContext, key);
             string Format(string key, params object[] args) => I18N.Translate(renderContext, key, args);
 
             var keyParameter = renderContext.Request.GetParameter<IssueKeyParameter>();
-            var issue = _portalManager.GetIssue(keyParameter?.Value);
+            var issue = portalManager.GetIssue(keyParameter?.Value);
 
             visualTree.Title = issue?.Title ?? keyParameter?.Value;
             visualTree.Content.MainPanel.Headline.Title = issue?.Title ?? keyParameter?.Value;
@@ -139,7 +398,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
             {
                 var notFound = Format(NotFoundResource, keyParameter?.Value ?? string.Empty);
 
-                visualTree.Content.MainPanel.AddPrimary(new ControlText()
+                main(new ControlText()
                 {
                     Text = _ => notFound,
                     TextColor = _ => new PropertyColorText(TypeColorText.Secondary)
@@ -161,7 +420,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
                 issue.AssigneeLabel
             );
 
-            visualTree.Content.MainPanel.AddPrimary(new ControlText()
+            main(new ControlText()
             {
                 Text = _ => header,
                 TextColor = _ => new PropertyColorText(TypeColorText.Secondary),
@@ -171,7 +430,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
             // resolution-acceptance banner — only when state == Resolved
             if (issue.PortalState == PortalIssueState.Resolved)
             {
-                visualTree.Content.MainPanel.AddPrimary(new ControlText()
+                main(new ControlText()
                 {
                     Text = _ => ResolutionBannerResource,
                     TextColor = _ => new PropertyColorText(TypeColorText.Primary),
@@ -179,8 +438,12 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
                 });
             }
 
+            var capabilities = portalManager.GetCapabilities(issue.Key);
+
+            AddActions(renderContext, visualTree, issue, capabilities);
+
             // description
-            visualTree.Content.MainPanel.AddPrimary(new ControlText()
+            main(new ControlText()
             {
                 Text = _ => DescriptionHeadingResource,
                 TextColor = _ => new PropertyColorText(TypeColorText.Secondary),
@@ -188,65 +451,15 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
             });
             // the description is written in the prose editor and stored as its document, so it
             // is handed to the framework's reading view rather than printed as text
-            visualTree.Content.MainPanel.AddPrimary(new ControlContent()
+            main(new ControlContent()
             {
-                Content = _ => issue.Description,
+                Content = _ => ObjectReferences.ToLinks(ProseText.ToDocument(issue.Description)),
                 Format = _ => TypeFormatContent.RichText,
                 Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.None, PropertySpacing.Space.None, PropertySpacing.Space.Three, PropertySpacing.Space.None)
             });
 
-            // history / timeline
-            var entryNoun = Translate(issue.Comments.Count == 1 ? HistoryEntrySingularResource : HistoryEntryPluralResource);
-            var historyHeading = Format(HistoryHeadingResource, issue.Comments.Count, entryNoun);
-
-            visualTree.Content.MainPanel.AddPrimary(new ControlText()
-            {
-                Text = _ => historyHeading,
-                TextColor = _ => new PropertyColorText(TypeColorText.Secondary),
-                Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.None, PropertySpacing.Space.None, PropertySpacing.Space.One, PropertySpacing.Space.None)
-            });
-
-            var timeline = new ControlTable()
-            {
-                Striped = _ => TypeStripedTable.Row,
-                SuppressHeaders = _ => true
-            }
-                .AddColumn("")
-                .AddColumn("");
-            foreach (var comment in issue.Comments)
-            {
-                var bodyText = comment.Text;
-
-                // the byline is resolved here rather than in the cell's lambda: the
-                // translation needs the render context, which the lambda does not carry.
-                var who = comment.IsSystem ? Translate(SystemResource) : (comment.Author?.Name ?? na);
-                var role = string.IsNullOrEmpty(comment.Role) ? string.Empty : Format(SeparatorResource, comment.Role);
-                var when = Format(SeparatorResource, PortalFormatter.FormatRelative(comment.Timestamp, Translate));
-
-                // an internal note reaches the service team only - a customer is never shown
-                // one - and is marked for the team reading the portal, so the audience of what
-                // they are reading is never a guess
-                var audience = string.Equals(comment.Visibility, CommentVisibilityExtensions.InternalTeamToken, StringComparison.OrdinalIgnoreCase)
-                    ? Format(SeparatorResource, Translate(InternalCommentResource))
-                    : string.Empty;
-
-                var byline = $"{who}{role}{when}{audience}";
-
-                timeline = timeline.AddRow
-                (
-                    new ControlTableCell() { Text = _ => byline },
-                    new ControlTableCellPanel().Add(new ControlText() { Text = _ => bodyText })
-                );
-            }
-            visualTree.Content.MainPanel.AddPrimary(timeline);
-
-            // side panel — details, requester, shared, watchers
-            visualTree.Content.MainPanel.AddPrimary(new ControlText()
-            {
-                Text = _ => DetailsHeadingResource,
-                TextColor = _ => new PropertyColorText(TypeColorText.Secondary),
-                Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.Four, PropertySpacing.Space.None, PropertySpacing.Space.One, PropertySpacing.Space.None)
-            });
+            // property pane — sections as beside an object in KleeneStar
+            var detailsSection = Section("portal-issue-details", "kleenestar.portal:issue.section.details", new IconCircleInfo());
 
             var updated = PortalFormatter.FormatRelative(issue.Updated, Translate);
 
@@ -254,7 +467,6 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
             // a resource key — so the row labels are translated here. Handing it the key put
             // "kleenestar.portal:issue.type.label" on the page.
             var typeLabel = Translate(TypeLabelResource);
-            var assigneeLabel = Translate(AssigneeLabelResource);
             var createdLabel = Translate(CreatedLabelResource);
             var updatedLabel = Translate(UpdatedLabelResource);
 
@@ -262,49 +474,35 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
             // to its participants, which the requester changes on the visibility page
             var visibilityLabel = Translate(VisibilityLabelResource);
             var visibilityText = Translate(issue.Restricted ? VisibilityRestrictedResource : VisibilityOrganizationResource);
-            var visibilityUri = PortalHub.GetUri<Visibility.Index>()?.BindParameters(new IssueKeyParameter(issue.Key));
 
-            var details = new ControlTable() { Striped = _ => TypeStripedTable.Row, SuppressHeaders = _ => true }
-                .AddColumn("")
-                .AddColumn("")
-                .AddRow
-                (
-                    new ControlTableCell() { Text = _ => typeLabel },
-                    new ControlTableCellPanel().Add(new ControlText() { Text = _ => issue.RequestTypeName })
-                )
-                .AddRow
-                (
-                    new ControlTableCell() { Text = _ => assigneeLabel },
-                    new ControlTableCellPanel().Add(new ControlText() { Text = _ => issue.AssigneeLabel })
-                )
-                .AddRow
-                (
-                    new ControlTableCell() { Text = _ => createdLabel },
-                    new ControlTableCellPanel().Add(new ControlText() { Text = _ => issue.Created.ToString("yyyy-MM-dd") })
-                )
-                .AddRow
-                (
-                    new ControlTableCell() { Text = _ => updatedLabel },
-                    new ControlTableCellPanel().Add(new ControlText() { Text = _ => updated })
-                )
-                .AddRow
-                (
-                    new ControlTableCell() { Text = _ => visibilityLabel },
-                    new ControlTableCellPanel()
-                        .Add(new ControlText() { Text = _ => visibilityText })
-                        .Add(new ControlLink() { Text = _ => VisibilityChangeResource, Uri = _ => visibilityUri })
-                );
+            // a quiet list of label and value, as the properties beside an object are written
+            var details = new ControlPanel("portal-issue-fields") { Classes = ["ks-detail-list"] };
+            var culture = renderContext.Request?.Culture ?? CultureInfo.CurrentCulture;
+
+            void Detail(string label, string value)
+            {
+                details.Add(new ControlText() { Text = _ => label, Classes = ["ks-detail-label"] });
+                details.Add(new ControlText() { Text = _ => value, Classes = ["ks-detail-value"] });
+            }
+
+            Detail(typeLabel, issue.RequestTypeName);
+            Detail(createdLabel, issue.Created.ToString("d", culture));
+            Detail(updatedLabel, updated);
+            Detail(visibilityLabel, visibilityText);
+
             if (issue.RequiresApproval)
             {
-                var noteLabel = Translate(NoteLabelResource);
-
-                details = details.AddRow
-                (
-                    new ControlTableCell() { Text = _ => noteLabel },
-                    new ControlTableCellPanel().Add(new ControlText() { Text = _ => ApprovalRequiredResource })
-                );
+                Detail(Translate(NoteLabelResource), Translate(ApprovalRequiredResource));
             }
-            visualTree.Content.MainPanel.AddPrimary(details);
+
+            detailsSection.Add(details);
+            side(detailsSection);
+            side(People(issue, capabilities));
+
+            if (capabilities.CanShare || issue.SharedWith.Count > 0)
+            {
+                side(Sharing(issue, capabilities));
+            }
 
             // related issues - only the ones the portal lets the caller open, see
             // PortalManager.BuildRelations
@@ -312,7 +510,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
             {
                 var relationsHeading = Format(RelationsHeadingResource, issue.Relations.Count);
 
-                visualTree.Content.MainPanel.AddPrimary(new ControlText()
+                main(new ControlText()
                 {
                     Text = _ => relationsHeading,
                     TextColor = _ => new PropertyColorText(TypeColorText.Secondary),
@@ -340,41 +538,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
                         new ControlTableCell() { Text = _ => state }
                     );
                 }
-                visualTree.Content.MainPanel.AddPrimary(relations);
-            }
-
-            // shared with
-            if (issue.SharedWith.Count > 0)
-            {
-                var sharedHeading = Format(SharedWithHeadingResource, issue.SharedWith.Count);
-
-                visualTree.Content.MainPanel.AddPrimary(new ControlText()
-                {
-                    Text = _ => sharedHeading,
-                    TextColor = _ => new PropertyColorText(TypeColorText.Secondary),
-                    Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.Three, PropertySpacing.Space.None, PropertySpacing.Space.One, PropertySpacing.Space.None)
-                });
-                visualTree.Content.MainPanel.AddPrimary(new ControlText()
-                {
-                    Text = _ => string.Join(", ", issue.SharedWith.Select(p => p.Name))
-                });
-            }
-
-            // watchers
-            if (issue.Watchers.Count > 0)
-            {
-                var watchersHeading = Format(WatchersHeadingResource, issue.Watchers.Count);
-
-                visualTree.Content.MainPanel.AddPrimary(new ControlText()
-                {
-                    Text = _ => watchersHeading,
-                    TextColor = _ => new PropertyColorText(TypeColorText.Secondary),
-                    Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.Three, PropertySpacing.Space.None, PropertySpacing.Space.One, PropertySpacing.Space.None)
-                });
-                visualTree.Content.MainPanel.AddPrimary(new ControlText()
-                {
-                    Text = _ => string.Join(", ", issue.Watchers.Select(p => p.Name))
-                });
+                main(relations);
             }
         }
     }

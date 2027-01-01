@@ -1,3 +1,4 @@
+using KleeneStar.Portal.WebPage;
 using KleeneStar.Portal.WebIcon;
 using KleeneStar.Portal.WebScope;
 using WebExpress.WebApp.WebPage;
@@ -19,17 +20,16 @@ namespace KleeneStar.Portal.WWW
     [WebIcon<PortalIcon>]
     [Title("kleenestar.portal:home.title")]
     [Scope<IScopePortal>]
-    public sealed class Index : IPage<VisualTreeWebApp>, IScopePortal
+    public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {
         /// <summary>
         /// Processing of the resource.
         /// </summary>
         /// <param name="renderContext">The context for rendering the page.</param>
         /// <param name="visualTree">The visual tree of the web application.</param>
-        public void Process(IRenderContext renderContext, VisualTreeWebApp visualTree)
+        public void Process(IRenderContext renderContext, VisualTreePortal visualTree)
         {
             visualTree.Title = I18N.Translate(renderContext, "kleenestar.portal:home.title");
-            visualTree.Content.MainPanel.Headline.Title = I18N.Translate(renderContext, "kleenestar.portal:home.headline");
         }
     }
 }

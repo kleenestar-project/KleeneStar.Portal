@@ -1,3 +1,5 @@
+using KleeneStar.Core.WebAttribute;
+using KleeneStar.Core.WebRestApi;
 using KleeneStar.Portal.WebManager;
 using System.Collections.Generic;
 using System.Text.Json;
@@ -15,6 +17,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
     /// </summary>
     [Title("kleenestar.portal:api.issue.restrict.title")]
     [Cache]
+    [WriteScope(Model.Entities.AccessTokenScope.WriteTickets)]
     public sealed class Restrict : IRestApi
     {
         /// <summary>
@@ -27,6 +30,18 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
         /// </summary>
         public Restrict()
         {
+        }
+
+        /// <summary>
+        /// Handles <c>GET {base}</c>: answers the load of the page's form, which opens on no
+        /// record.
+        /// </summary>
+        /// <param name="request">The incoming request.</param>
+        /// <returns>The empty form.</returns>
+        [Method(RequestMethod.GET)]
+        public IResponse Retrieve(IRequest request)
+        {
+            return JsonApi.EmptyForm();
         }
 
         /// <summary>
@@ -86,7 +101,7 @@ namespace KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_
         /// <returns>The response.</returns>
         private static IResponse Set(IRequest request, bool restricted)
         {
-            return PortalApi.RunWithConflictMapping(() =>
+            return PortalApi.RunWithConflictMapping(request, () =>
             {
                 var issue = _portalManager.SetRestricted(PortalApi.GetIssueKey(request), restricted);
 

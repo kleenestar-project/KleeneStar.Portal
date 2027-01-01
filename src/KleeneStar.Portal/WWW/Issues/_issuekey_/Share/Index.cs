@@ -1,3 +1,7 @@
+﻿using KleeneStar.Core.WebControl;
+using KleeneStar.Portal.WebControl;
+using KleeneStar.Portal.WebPage;
+using KleeneStar.Core.WebPortal;
 using KleeneStar.Portal.WebDomain;
 using KleeneStar.Portal.WebIcon;
 using KleeneStar.Portal.WebManager;
@@ -25,9 +29,9 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Share
     /// uses <c>issues</c> as the directory token (see the detail page at
     /// <c>WWW/Issues/_issuekey_/Index.cs</c>).
     /// </remarks>
-    [WebIcon<IssueIcon>]
+    [WebIcon<IconShareNodes>]
     [Scope<IScopePortal>]
-    public sealed class Index : IPage<VisualTreeWebApp>, IScopePortal
+    public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {
         /// <summary>Resource key for the headline.</summary>
         public const string HeadlineResource = "kleenestar.portal:share.headline";
@@ -66,13 +70,12 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Share
         /// </summary>
         /// <param name="renderContext">The context for rendering the page.</param>
         /// <param name="visualTree">The visual tree of the web application.</param>
-        public void Process(IRenderContext renderContext, VisualTreeWebApp visualTree)
+        public void Process(IRenderContext renderContext, VisualTreePortal visualTree)
         {
             var keyParameter = renderContext.Request.GetParameter<IssueKeyParameter>();
             var issue = _portalManager.GetIssue(keyParameter?.Value);
 
             visualTree.Title = HeadlineResource;
-            visualTree.Content.MainPanel.Headline.Title = HeadlineResource;
 
             if (issue is null)
             {
@@ -84,38 +87,69 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Share
                 return;
             }
 
-            // issue sub-line: "INC-2041 · Outlook not receiving external mail"
-            visualTree.Content.MainPanel.AddPrimary(new ControlText()
-            {
-                Text = _ => $"{issue.Key} · {issue.Title}",
-                TextColor = _ => new PropertyColorText(TypeColorText.Secondary),
-                Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.None, PropertySpacing.Space.None, PropertySpacing.Space.Three, PropertySpacing.Space.None)
-            });
+            var targets = _portalManager.GetShareTargets();
 
-            // the share form posts to the JSON REST endpoint of the portal.
-            var form = new ControlModalForm("portal-share-form")
+            if (targets.Count == 0)
             {
-                Icon = _ => new IconShare(),
-                Uri = _ => PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Share>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))
-            };
+                visualTree.Content.MainPanel.AddPrimary(new ControlForm("portal-share-none").Add
+                (
+                    new ControlFormItemStaticText() { Text = _ => "kleenestar.portal:share.no-colleagues" }
+                ));
+                return;
+            }
 
-            var identities = new ControlFormItemInputSelection("identities")
+            // the share form posts to the JSON REST endpoint of the portal
+            var form = PortalDataForm.Create
+            (
+                "portal-share-form",
+                PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Share>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))?.ToString()
+            );
+
+            form.Add(new PortalFormTitle(null, HeadlineResource));
+
+            form.Add(new ControlFormItemStaticText() { Text = _ => $"{issue.Key} · {issue.Title}" });
+
+            var identities = new ControlFormItemInputSelection("portal-share-identities")
             {
+                Name = _ => "identities",
                 Label = _ => InviteLabelResource,
                 Required = _ => true,
                 MultiSelect = _ => true
             };
-            foreach (var member in _portalManager.GetOrganizationMembers().Where(m => !string.Equals(m.Id, _portalManager.CurrentUser?.Id, StringComparison.OrdinalIgnoreCase)))
+            // one group per kind of recipient, each under its heading
+            (char Kind, string Heading, Func<WebExpress.WebCore.WebIcon.IIcon> Icon)[] kinds =
+            [
+                (ShareTarget.OrganizationKind, "kleenestar.portal:share.group.organizations", () => new IconBuilding()),
+                (ShareTarget.GroupKind, "kleenestar.portal:share.group.groups", () => new IconUsers()),
+                (ShareTarget.PersonKind, "kleenestar.portal:share.group.people", () => new IconUser())
+            ];
+
+            foreach (var (kind, heading, icon) in kinds)
             {
-                identities.Add(new ControlFormItemInputSelectionItem(member.Id)
+                var entries = targets
+                    .Where(x => ShareTarget.TryParse(x.Id, out var found, out var _) && found == kind)
+                    .ToList();
+
+                if (entries.Count == 0)
                 {
-                    Text = _ => member.Name
-                });
+                    continue;
+                }
+
+                identities.Add(new SelectionHeader(heading));
+
+                foreach (var target in entries)
+                {
+                    identities.Add(new ControlFormItemInputSelectionItem(target.Id)
+                    {
+                        Text = _ => target.Name,
+                        Icon = _ => icon()
+                    });
+                }
             }
+
             form.Add(identities);
 
-            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource });
-            form.AddPrimaryButton(new ControlFormItemButton() { Text = _ => CancelResource });
+            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource, Icon = _ => new IconShareNodes() });
             visualTree.Content.MainPanel.AddPrimary(form);
 
             // the already-shared list

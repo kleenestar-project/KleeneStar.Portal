@@ -1,3 +1,5 @@
+using KleeneStar.Portal.WebPage;
+using KleeneStar.Core.WebPortal;
 using KleeneStar.Portal.WebDomain;
 using KleeneStar.Portal.WebIcon;
 using KleeneStar.Portal.WebManager;
@@ -19,9 +21,9 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Reject
     /// The page lives at <c>/portal/issues/{key}/reject</c>; the concept document
     /// abbreviates the path to <c>/t/{key}/reject</c>.
     /// </remarks>
-    [WebIcon<IssueIcon>]
+    [WebIcon<IconBan>]
     [Scope<IScopePortal>]
-    public sealed class Index : IPage<VisualTreeWebApp>, IScopePortal
+    public sealed class Index : IPage<VisualTreePortal>, IScopePortal
     {
         /// <summary>Resource key for the headline.</summary>
         public const string HeadlineResource = "kleenestar.portal:reject.headline";
@@ -60,13 +62,12 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Reject
         /// </summary>
         /// <param name="renderContext">The context for rendering the page.</param>
         /// <param name="visualTree">The visual tree of the web application.</param>
-        public void Process(IRenderContext renderContext, VisualTreeWebApp visualTree)
+        public void Process(IRenderContext renderContext, VisualTreePortal visualTree)
         {
             var keyParameter = renderContext.Request.GetParameter<IssueKeyParameter>();
             var issue = _portalManager.GetIssue(keyParameter?.Value);
 
             visualTree.Title = HeadlineResource;
-            visualTree.Content.MainPanel.Headline.Title = HeadlineResource;
 
             if (issue is null)
             {
@@ -88,27 +89,24 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Reject
                 return;
             }
 
-            visualTree.Content.MainPanel.AddPrimary(new ControlText()
-            {
-                Text = _ => DescriptionResource,
-                TextColor = _ => new PropertyColorText(TypeColorText.Secondary),
-                Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.None, PropertySpacing.Space.None, PropertySpacing.Space.Three, PropertySpacing.Space.None)
-            });
+            var form = PortalDataForm.Create
+            (
+                "portal-reject-form",
+                PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Reject>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))?.ToString()
+            );
 
-            var form = new ControlModalForm("portal-reject-form")
-            {
-                Icon = _ => new IconXmark(),
-                Uri = _ => PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Reject>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))
-            };
+            form.Add(new PortalFormTitle(null, HeadlineResource));
 
-            form.Add(new ControlFormItemInputText("reason")
+            form.Add(new ControlFormItemStaticText() { Text = _ => DescriptionResource });
+            form.Add(new ControlFormItemInputText("portal-reject-reason")
             {
+                Name = _ => "reason",
                 Label = _ => ReasonLabelResource,
+                Format = _ => TypeEditTextFormat.Multiline,
+                Rows = _ => 3,
                 Required = _ => true
             });
-
-            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource });
-            form.AddPrimaryButton(new ControlFormItemButton() { Text = _ => CancelResource });
+            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource, Icon = _ => new IconBan() });
             visualTree.Content.MainPanel.AddPrimary(form);
         }
     }

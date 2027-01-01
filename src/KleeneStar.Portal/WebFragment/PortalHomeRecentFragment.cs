@@ -40,30 +40,7 @@ namespace KleeneStar.Portal.WebFragment
                 TextColor = _ => new PropertyColorText(TypeColorText.Secondary),
                 Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.Four, PropertySpacing.Space.None, PropertySpacing.Space.One, PropertySpacing.Space.None)
             });
-
-            var recent = _portalManager.GetIssues(IssueScope.Mine).Take(3).ToArray();
-            if (recent.Length == 0)
-            {
-                Add(new ControlText()
-                {
-                    Text = _ => "kleenestar.portal:home.recent.empty",
-                    TextColor = _ => new PropertyColorText(TypeColorText.Secondary)
-                });
-            }
-            else
-            {
-                Add(PortalFormatter.BuildIssueTable(recent, TranslateKey));
-            }
         }
-
-        /// <summary>
-        /// Resolves a portal resource key to its localized text. Indirection so the
-        /// formatter (which only needs a key→string function) can be reused outside the
-        /// render context without pulling in WebCore.Internationalization directly.
-        /// </summary>
-        /// <param name="key">The resource key to translate.</param>
-        /// <returns>The localized string.</returns>
-        private static string TranslateKey(string key) => I18N.Translate(key);
 
         /// <summary>
         /// Renders the control as an HTML node.
@@ -79,7 +56,18 @@ namespace KleeneStar.Portal.WebFragment
         /// </returns>
         public override IHtmlNode Render(IRenderControlContext renderContext, IVisualTreeControl visualTree)
         {
-            return base.Render(renderContext, visualTree);
+            // the fragment is cached and the issues are the caller's own: they are read for
+            // every request
+            var recent = _portalManager.GetIssues(IssueScope.Mine).Take(3).ToArray();
+            IControl content = recent.Length == 0
+                ? new ControlText()
+                {
+                    Text = _ => "kleenestar.portal:home.recent.empty",
+                    TextColor = _ => new PropertyColorText(TypeColorText.Secondary)
+                }
+                : PortalFormatter.BuildIssueTable(recent, key => I18N.Translate(renderContext, key), renderContext.Request);
+
+            return Render(renderContext, visualTree, [.. Content, content]);
         }
     }
 }

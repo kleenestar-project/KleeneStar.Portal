@@ -1,4 +1,5 @@
 using KleeneStar.Core;
+using KleeneStar.Core.WebIdentity;
 using KleeneStar.Portal.WebScope;
 using WebExpress.WebApp.WebControl;
 using WebExpress.WebApp.WebData;
@@ -74,6 +75,8 @@ namespace KleeneStar.Portal.WebFragment
             {
                 return null;
             }
+
+            IdentityProviderSignIn.Announce(renderContext?.Request, visualTree);
 
             return base.Render(renderContext, visualTree);
         }
