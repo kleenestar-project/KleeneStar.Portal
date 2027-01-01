@@ -313,6 +313,12 @@ Both are maintained in **KleeneStar**, not in the portal: *Settings → General 
 
 Every form on a portal page is a `ControlDataForm` over its REST endpoint: the endpoint answers the load (`GET ?mode=`) and takes the values by `POST`, as JSON or as form data. A `ControlModalForm` stays hidden until something opens it and must not be used as page content. Actions on the issue page (accept, reject, share, visibility) open those pages in the dialog `modal-form`; comments and watching are forms on the page itself. A template is opened at `/types/{requestTypeKey}/new/{templateKey}`.
 
+### Texts
+
+Descriptions and comments are documents of the editor and shown in its reading view; a description a request form shows read-only is, too. An object a text references is told by its key (`ObjectReferences`). The add-ons of the core read from endpoints the portal does not have and are left out. Those of plugins are shown: one whose plugin names the portal's application as well, such as the formulas of KleeneStar.Math, is drawn and offered by the editor as in KleeneStar; any other is shown by the picture or the formula it has stored (`IncludeEditorAddons`, `kleenestar.editoraddons.md`, *Without its plugin*). Cards and lists show plain text and no add-ons.
+
+The pictures of a request, those of add-ons included, are shown to everybody who sees the request, without a right on its workspace, as far as they stand in the description or in a comment that reaches the reader (`PortalManager.ShowsAttachment`, contributed to the core as `PortalAttachmentAudience`). A comment counts when its author uploaded the file or belongs to the service team: an address somebody typed opens nothing. Files of internal comments and the download stay with those who may open the object. A picture in the preset description of a request form or in the description of a service portal belongs to no request: a reader without a right on the object it is attached to does not see it.
+
 ### Choosing a New Request
 
 A new request is chosen from cards with a search box: on `/catalog` (the *New request* links) across all request types, on `/types/{requestTypeKey}` for one. The cards are the service requests, the portal templates and a blank request per type, served by `GET /api/1/requesttemplates` (`type`, `q` over name, description and request type). A card opens the create form in the dialog `modal-form`.

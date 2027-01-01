@@ -56,6 +56,17 @@
 		</EmbeddedResource>
 	</ItemGroup>
 
+	<!-- an add-on of a text is shown by its picture or its formula where its plugin does not draw it;
+	     the plugins that do use the same helpers -->
+	<ItemGroup>
+		<EmbeddedResource Include="..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\js\editor\addons\common.js;..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\js\editor\addons\missing.js">
+			<LogicalName>$(MSBuildProjectName).Assets.js\editor\addons\%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="..\..\..\KleeneStar.Core\src\KleeneStar.Core\Assets\css\kleenestar.addon.css">
+			<LogicalName>$(MSBuildProjectName).Assets.css\%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
+
 	<ItemGroup>
 		<EmbeddedResource Include="Internationalization\de" />
 		<EmbeddedResource Include="Internationalization\en" />

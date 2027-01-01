@@ -36,7 +36,7 @@ namespace KleeneStar.Portal
             }
             else if (definition.DescriptionMode == PortalFieldSetting.ReadOnly && !ProseText.IsEmpty(description))
             {
-                items.Add((new PortalReadOnly("kleenestar.portal:create.description.label", ProseText.ToPlainText(description)), null));
+                items.Add((new PortalReadOnly("kleenestar.portal:create.description.label", description), null));
             }
 
             foreach (var field in definition.Fields)
@@ -51,7 +51,7 @@ namespace KleeneStar.Portal
                 }
                 else if (field.Mode == PortalFieldSetting.ReadOnly && !string.IsNullOrWhiteSpace(field.Value))
                 {
-                    items.Add((new PortalReadOnly(label, ProseText.ToPlainText(field.Value)), null));
+                    items.Add((new PortalReadOnly(label, field.Value), null));
                 }
             }
 
@@ -60,7 +60,8 @@ namespace KleeneStar.Portal
     }
 
     /// <summary>
-    /// A value a form shows but does not let be changed.
+    /// A value a form shows but does not let be changed. A document of the editor is shown as the page of
+    /// the request shows it, with its lists, pictures and formulas.
     /// </summary>
     internal sealed class PortalReadOnly : ControlFormItem
     {
@@ -71,7 +72,7 @@ namespace KleeneStar.Portal
         /// Initializes a new instance of the class.
         /// </summary>
         /// <param name="label">The label or its resource key.</param>
-        /// <param name="value">The value.</param>
+        /// <param name="value">The value as it is stored: an editor document, a workbook or text.</param>
         public PortalReadOnly(string label, string value)
             : base(null)
         {
@@ -99,10 +100,16 @@ namespace KleeneStar.Portal
             {
                 Class = "text-secondary"
             };
-            var value = new HtmlElementTextContentDiv(new HtmlText(_value))
-            {
-                Style = "white-space: pre-wrap;"
-            };
+            var value = ProseText.IsDocument(_value)
+                ? new ControlContent
+                {
+                    Content = _ => ObjectReferences.ToLinks(_value),
+                    Format = _ => TypeFormatContent.RichText
+                }.Render(renderContext, visualTree)
+                : new HtmlElementTextContentDiv(new HtmlText(ProseText.ToPlainText(_value)))
+                {
+                    Style = "white-space: pre-wrap;"
+                };
 
             return new HtmlElementTextContentDiv(label, value) { Class = "mb-3" };
         }
