@@ -19,8 +19,17 @@ namespace KleeneStar.Portal.WebDomain
         /// <summary>Gets whether the caller may share the issue.</summary>
         public bool CanShare { get; init; }
 
-        /// <summary>Gets whether a proposed resolution waits for the caller's decision.</summary>
-        public bool CanResolve { get; init; }
+        /// <summary>
+        /// Gets how the caller confirms what was done, or <see langword="null"/> while there is
+        /// nothing to confirm.
+        /// </summary>
+        public IssueAction Accept { get; init; }
+
+        /// <summary>
+        /// Gets how the caller says that something is still open, or <see langword="null"/> when
+        /// the workflow has no way for it from here.
+        /// </summary>
+        public IssueAction Reject { get; init; }
 
         /// <summary>
         /// Gets a value indicating whether the viewer may delete the issue.

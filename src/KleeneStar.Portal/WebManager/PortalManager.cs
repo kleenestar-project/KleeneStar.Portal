@@ -6,6 +6,8 @@ using KleeneStar.Core.WebParameter;
 using KleeneStar.Core.WebPermission;
 using KleeneStar.Core.WebPermissions;
 using KleeneStar.Core.WebRestApi;
+using KleeneStar.Core.WebWorkflow;
+using KleeneStar.Core.WebWorkflow.PostFunctions;
 using KleeneStar.Model.Entities;
 using KleeneStar.Portal.WebDomain;
 using System;
@@ -370,13 +372,16 @@ namespace KleeneStar.Portal.WebManager
                 return new IssueCapabilities { IsWatching = watching };
             }
 
+            var context = owner ? BuildClassContext(cls) : null;
+
             return new IssueCapabilities
             {
                 CanComment = true,
                 CanWriteInternal = CommentAudienceOf(entity, viewer).MayWriteInternal,
                 CanShare = owner || access == IssueAccess.Participant,
                 CanDelete = owner,
-                CanResolve = owner && ResolvePortalState(entity.Id, BuildClassContext(cls)) == PortalIssueState.Resolved,
+                Accept = ToAction(OfferedTransition(entity, context, PortalAcceptPostFunction.RuleKey, viewer)),
+                Reject = ToAction(OfferedTransition(entity, context, PortalRejectPostFunction.RuleKey, viewer)),
                 CanRestrict = owner
                     || (access == IssueAccess.ServiceTeam
                         && CoreHub.PermissionManager?.IsGranted(viewer.Id, typeof(ObjectUpdatePermission), PageAuthorization.ChainOf(entity)) != false),
@@ -887,44 +892,34 @@ namespace KleeneStar.Portal.WebManager
             RefuseArchived(entity);
 
             var context = BuildClassContext(cls);
-            var current = BuildIssue(entity, cls, viewer);
+            var transition = OfferedTransition(entity, context, PortalAcceptPostFunction.RuleKey, viewer);
 
-            // closed issues are an idempotent no-op: re-accepting after the issue has
-            // been closed is allowed (concept §API: "Accepting is idempotent on closed
-            // issues — repeated calls have no further effect").
-            if (current.PortalState == PortalIssueState.Closed)
+            if (transition is null)
             {
-                return current;
+                var current = BuildIssue(entity, cls, viewer);
+
+                // closed issues are an idempotent no-op: re-accepting after the issue has
+                // been closed is allowed (concept §API: "Accepting is idempotent on closed
+                // issues — repeated calls have no further effect"). From any other state the
+                // workflow lets nobody confirm anything, which is a 409
+                return current.PortalState == PortalIssueState.Closed
+                    ? current
+                    : throw new PortalConflictException("kleenestar.portal:accept.conflict");
             }
 
-            // any other non-Resolved state is a 409 — the operator side never
-            // proposed a resolution for the requester to confirm.
-            if (current.PortalState != PortalIssueState.Resolved)
-            {
-                throw new PortalConflictException("No resolution has been proposed for this issue.");
-            }
+            var moved = Follow(entity, context, transition, viewer);
 
-            // the closing status is the Done-category status whose name reads terminal
-            // ("Closed", "Cancelled"); any other Done-category status is the fallback.
-            var currentStatus = ResolveCurrentStatus(entity.Id, context);
-            var target = context.Statuses.FirstOrDefault(s => IsTerminalName(s.Name))
-                ?? context.Statuses.FirstOrDefault(s =>
-                    MapCategoryName(context, s) == "done" && s.Id != currentStatus?.Id);
-
-            if (context.WorkflowField is null || target is null)
-            {
-                return current;
-            }
-
-            var now = DateTime.UtcNow;
-            SetFieldValue(entity.Id, context.WorkflowField.Id, target.Name);
-            AddSystemComment(entity.Id, "Resolution accepted. The issue has been closed.", now, viewer);
-            Touch(entity, now, viewer);
+            AddSystemComment(entity.Id, $"{transition.Name}: {moved.Source?.Name} → {moved.Target?.Name}", DateTime.UtcNow, viewer);
 
             var issue = BuildIssue(entity, cls, viewer);
 
             IssueResolutionAccepted?.Invoke(this, issue);
-            IssueClosed?.Invoke(this, issue);
+
+            if (issue.PortalState == PortalIssueState.Closed)
+            {
+                IssueClosed?.Invoke(this, issue);
+            }
+
             IssueUpdated?.Invoke(this, issue);
 
             return issue;
@@ -946,24 +941,11 @@ namespace KleeneStar.Portal.WebManager
             RefuseArchived(entity);
 
             var context = BuildClassContext(cls);
-            var current = BuildIssue(entity, cls, viewer);
+            var transition = OfferedTransition(entity, context, PortalRejectPostFunction.RuleKey, viewer)
+                ?? throw new PortalConflictException("kleenestar.portal:reject.conflict");
 
-            if (current.PortalState != PortalIssueState.Resolved)
-            {
-                throw new PortalConflictException("No resolution has been proposed for this issue.");
-            }
-
-            var target = context.Statuses.FirstOrDefault(s => MapCategoryName(context, s) == "inprogress");
-
-            if (context.WorkflowField is null || target is null)
-            {
-                return current;
-            }
-
-            var now = DateTime.UtcNow;
-            SetFieldValue(entity.Id, context.WorkflowField.Id, target.Name);
-            AddSystemComment(entity.Id, $"Resolution rejected: {reason}", now, viewer);
-            Touch(entity, now, viewer);
+            Follow(entity, context, transition, viewer);
+            AddSystemComment(entity.Id, $"{transition.Name}: {reason.Trim()}", DateTime.UtcNow, viewer);
 
             var issue = BuildIssue(entity, cls, viewer);
 
@@ -971,6 +953,105 @@ namespace KleeneStar.Portal.WebManager
             IssueUpdated?.Invoke(this, issue);
 
             return issue;
+        }
+
+        /// <summary>
+        /// Returns what plugins tell about an issue, such as the device handed out for it.
+        /// </summary>
+        /// <param name="issueKey">The issue.</param>
+        /// <returns>The sections; empty for everybody but the requester, whom the issue is shared
+        /// with and the service team.</returns>
+        public IReadOnlyList<RequestDetailSection> GetDetails(string issueKey)
+        {
+            var viewer = Viewer.Resolve(null);
+            var entity = ResolveIssueObject(issueKey, viewer, out _, out var access);
+
+            // a colleague who finds the request in the list of the organization does not need to
+            // know which device somebody got
+            return entity is null || access is IssueAccess.None or IssueAccess.Organization
+                ? []
+                : CoreHub.RequestDetailManager.Read(entity);
+        }
+
+        /// <summary>
+        /// Returns the transition the workflow marks for an action of the requester and lets them
+        /// take from the current state.
+        /// </summary>
+        /// <param name="entity">The object.</param>
+        /// <param name="context">The class projection context, or <see langword="null"/>.</param>
+        /// <param name="mark">The key of the mark.</param>
+        /// <param name="viewer">Who would take it.</param>
+        /// <returns>The transition, or <see langword="null"/>.</returns>
+        private static Transition OfferedTransition(ObjectEntity entity, ClassContext context, string mark, Viewer viewer)
+        {
+            if (context?.Workflow is not { } workflow)
+            {
+                return null;
+            }
+
+            var data = CoreHub.ValueManager.GetValue(entity.Id, context.WorkflowField.Id)?.Data;
+
+            if (CoreHub.WorkflowManager.ResolveStatus(workflow, data) is not { } source)
+            {
+                return null;
+            }
+
+            var marked = Marked(workflow, mark).Where(x => x.SourceId == source.Id).ToList();
+
+            if (marked.Count == 0)
+            {
+                return null;
+            }
+
+            // the guards decide for the requester as they do for everybody else
+            var offered = CoreHub.WorkflowManager
+                .GetOfferedStatuses(workflow, source, entity, context.WorkflowField, viewer.Id)
+                .Select(x => x.Id)
+                .ToHashSet();
+
+            return marked.FirstOrDefault(x => offered.Contains(x.TargetId));
+        }
+
+        /// <summary>
+        /// Returns the active transitions that carry a mark of the portal.
+        /// </summary>
+        /// <param name="workflow">The workflow with its structure, or <see langword="null"/>.</param>
+        /// <param name="mark">The key of the mark.</param>
+        /// <returns>The transitions.</returns>
+        private static IEnumerable<Transition> Marked(Workflow workflow, string mark)
+        {
+            return (workflow?.Transitions ?? [])
+                .Where(x => x.State == TransitionState.Active && x.PostFunctionKeys?.Contains(mark, StringComparer.OrdinalIgnoreCase) == true)
+                .OrderBy(x => x.RawId);
+        }
+
+        /// <summary>
+        /// Describes a transition to the page that offers it.
+        /// </summary>
+        /// <param name="transition">The transition, or <see langword="null"/>.</param>
+        /// <returns>The action, or <see langword="null"/>.</returns>
+        private static IssueAction ToAction(Transition transition)
+        {
+            return transition is null ? null : new IssueAction(transition.Name, transition.Target?.Name);
+        }
+
+        /// <summary>
+        /// Takes a transition on behalf of the requester, as the workflow demands it: with its
+        /// guards, validators and post functions, in one commit that names who acted.
+        /// </summary>
+        /// <param name="entity">The object.</param>
+        /// <param name="context">The class projection context.</param>
+        /// <param name="transition">The transition.</param>
+        /// <param name="viewer">Who takes it.</param>
+        /// <returns>The executed move.</returns>
+        /// <exception cref="PortalConflictException">The workflow refuses it; the message says why.</exception>
+        private static WorkflowTransitionResult Follow(ObjectEntity entity, ClassContext context, Transition transition, Viewer viewer)
+        {
+            var result = CoreHub.WorkflowManager.ExecuteTransition(entity.Id, context.WorkflowField.Id, transition.TargetId, viewer.Id);
+
+            return result.Succeeded
+                ? result
+                : throw new PortalConflictException(WorkflowTransitionNotice.Explain(result, WebEx.CurrentRequest));
         }
 
         /// <summary>
@@ -1358,7 +1439,7 @@ namespace KleeneStar.Portal.WebManager
             }
 
             // every completed move is offered; NotifyResolutionProposed keeps the ones that
-            // stamped a portal-visible object with a resolved state and drops the rest
+            // brought a portal-visible object where its requester confirms the result
             CoreHub.WorkflowManager.TransitionExecuted += (_, result) => OnTransitionExecuted(result);
         }
 
@@ -1616,10 +1697,18 @@ namespace KleeneStar.Portal.WebManager
                 .GetStatusCategories(new Query<StatusCategory>())
                 .ToDictionary(c => c.Id, c => c);
 
+            var workflowField = fields.FirstOrDefault(f => f.FieldType == FieldType.Workflow);
+            var workflow = workflowField?.WorkflowId is { } workflowId ? CoreHub.WorkflowManager.GetWorkflowWithStructure(workflowId) : null;
+
+            // an archived workflow moves nothing any more
+            workflow = workflow?.State == WorkflowState.Active ? workflow : null;
+
             return new ClassContext
             {
                 Class = cls,
-                WorkflowField = fields.FirstOrDefault(f => f.FieldType == FieldType.Workflow),
+                WorkflowField = workflowField,
+                Workflow = workflow,
+                Confirmable = Marked(workflow, PortalAcceptPostFunction.RuleKey).Select(x => x.SourceId).ToHashSet(),
                 PriorityField = fields.FirstOrDefault(f => f.FieldType == FieldType.Priority),
                 Statuses = statuses,
                 Categories = categories,
@@ -1846,25 +1935,6 @@ namespace KleeneStar.Portal.WebManager
         }
 
         /// <summary>
-        /// Returns the currently stamped status of the object, or <see langword="null"/>
-        /// when the workflow field has no resolvable value.
-        /// </summary>
-        /// <param name="objectId">The object id.</param>
-        /// <param name="context">The class projection context.</param>
-        /// <returns>The current status, or <see langword="null"/>.</returns>
-        private static Status ResolveCurrentStatus(Guid objectId, ClassContext context)
-        {
-            if (context.WorkflowField is null)
-            {
-                return null;
-            }
-
-            var data = CoreHub.ValueManager.GetValue(objectId, context.WorkflowField.Id)?.Data;
-
-            return ResolveStatus(context, data);
-        }
-
-        /// <summary>
         /// Resolves a persisted workflow-field payload to a class status — first by
         /// normalized name, then by status id. Mirrors the operator-side resolution in
         /// <c>ObjectMetadataStatusFragment</c>.
@@ -1886,23 +1956,30 @@ namespace KleeneStar.Portal.WebManager
         }
 
         /// <summary>
-        /// Maps a status to the collapsed portal state via its category. Inside the
-        /// Done category, terminal names ("Closed", "Cancelled") read as
-        /// <see cref="PortalIssueState.Closed"/>, everything else as
-        /// <see cref="PortalIssueState.Resolved"/> (awaiting requester confirmation).
-        /// Unknown categories collapse to <see cref="PortalIssueState.InProgress"/>.
+        /// Maps a status to the collapsed portal state. One the requester confirms from, by a
+        /// transition of the workflow, reads as <see cref="PortalIssueState.Resolved"/>; every
+        /// other goes by its category, unknown ones as <see cref="PortalIssueState.InProgress"/>.
         /// </summary>
+        /// <remarks>
+        /// The name of a status decides nothing: it is written in the language of the workspace
+        /// and by whoever maintains the workflow.
+        /// </remarks>
         /// <param name="context">The class projection context.</param>
         /// <param name="status">The status to map.</param>
         /// <returns>The collapsed portal state.</returns>
         private static PortalIssueState MapCategory(ClassContext context, Status status)
         {
+            if (context.Confirmable.Contains(status.Id))
+            {
+                return PortalIssueState.Resolved;
+            }
+
             return MapCategoryName(context, status) switch
             {
                 "todo" => PortalIssueState.Open,
                 "inprogress" => PortalIssueState.InProgress,
                 "waiting" => PortalIssueState.WaitingOnRequester,
-                "done" => IsTerminalName(status.Name) ? PortalIssueState.Closed : PortalIssueState.Resolved,
+                "done" => PortalIssueState.Closed,
                 _ => PortalIssueState.InProgress
             };
         }
@@ -1919,18 +1996,6 @@ namespace KleeneStar.Portal.WebManager
             return context.Categories.TryGetValue(status.CategoryId, out var category)
                 ? Normalize(category.Name)
                 : string.Empty;
-        }
-
-        /// <summary>
-        /// Returns whether a status name marks a terminal lifecycle station.
-        /// </summary>
-        /// <param name="name">The status name.</param>
-        /// <returns><see langword="true"/> for terminal names.</returns>
-        private static bool IsTerminalName(string name)
-        {
-            var normalized = Normalize(name);
-
-            return normalized is "closed" or "cancelled" or "canceled";
         }
 
         /// <summary>
@@ -2505,6 +2570,12 @@ namespace KleeneStar.Portal.WebManager
 
             /// <summary>Gets or sets the workflow-typed field of the class, or <see langword="null"/>.</summary>
             public Field WorkflowField { get; init; }
+
+            /// <summary>Gets or sets the active workflow of the field with its structure, or <see langword="null"/>.</summary>
+            public Workflow Workflow { get; init; }
+
+            /// <summary>Gets or sets the statuses from which the requester confirms the result.</summary>
+            public IReadOnlySet<Guid> Confirmable { get; init; }
 
             /// <summary>Gets or sets the priority-typed field of the class, or <see langword="null"/>.</summary>
             public Field PriorityField { get; init; }

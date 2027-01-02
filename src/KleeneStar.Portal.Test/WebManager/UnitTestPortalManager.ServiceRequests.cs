@@ -119,7 +119,8 @@ namespace KleeneStar.Portal.Test.WebManager
                 Assert.True(own.CanComment);
                 Assert.True(own.CanShare);
                 Assert.True(own.CanRestrict);
-                Assert.False(own.CanResolve);
+                Assert.Null(own.Accept);
+                Assert.Null(own.Reject);
                 Assert.False(own.CanWriteInternal);
             }
 

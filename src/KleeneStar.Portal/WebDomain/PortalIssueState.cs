@@ -25,8 +25,8 @@ namespace KleeneStar.Portal.WebDomain
         WaitingOnRequester,
 
         /// <summary>
-        /// The service team considers the issue done and proposes a resolution. The requester
-        /// is asked to accept or reject.
+        /// The service team considers the issue done and proposes a resolution: the workflow has
+        /// a transition from here that the requester is meant to take.
         /// </summary>
         Resolved,
 

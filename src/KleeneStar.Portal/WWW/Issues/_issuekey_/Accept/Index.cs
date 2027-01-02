@@ -6,6 +6,7 @@ using KleeneStar.Portal.WebManager;
 using KleeneStar.Portal.WebParameter;
 using KleeneStar.Portal.WebScope;
 using WebExpress.WebApp.WebPage;
+using WebExpress.WebCore.Internationalization;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebPage;
 using WebExpress.WebUI.WebControl;
@@ -41,9 +42,6 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Accept
         /// <summary>Resource key for the idempotent message when the issue is already closed.</summary>
         public const string AlreadyClosedResource = "kleenestar.portal:accept.already-closed";
 
-        /// <summary>Resource key for the submit button.</summary>
-        public const string SubmitResource = "kleenestar.portal:accept.submit";
-
         /// <summary>Resource key for the cancel button.</summary>
         public const string CancelResource = "kleenestar.portal:accept.cancel";
 
@@ -67,38 +65,19 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Accept
         {
             var keyParameter = renderContext.Request.GetParameter<IssueKeyParameter>();
             var issue = _portalManager.GetIssue(keyParameter?.Value);
+            var action = _portalManager.GetCapabilities(keyParameter?.Value).Accept;
 
-            visualTree.Title = HeadlineResource;
+            visualTree.Title = action?.Name ?? HeadlineResource;
 
-            if (issue is null)
+            // what the workflow does not offer cannot be confirmed: an issue that is not known,
+            // one that is closed already, and one without a result
+            if (issue is null || action is null)
             {
+                var message = issue is null ? NotFoundResource : issue.PortalState == PortalIssueState.Closed ? AlreadyClosedResource : ConflictResource;
+
                 visualTree.Content.MainPanel.AddPrimary(new ControlText()
                 {
-                    Text = _ => NotFoundResource,
-                    TextColor = _ => new PropertyColorText(TypeColorText.Secondary)
-                });
-                return;
-            }
-
-            // closed issues are an idempotent no-op — the resolution has already
-            // been accepted; the page simply states the fact.
-            if (issue.PortalState == PortalIssueState.Closed)
-            {
-                visualTree.Content.MainPanel.AddPrimary(new ControlText()
-                {
-                    Text = _ => AlreadyClosedResource,
-                    TextColor = _ => new PropertyColorText(TypeColorText.Secondary)
-                });
-                return;
-            }
-
-            // any other non-Resolved state is a 409 — the operator side never
-            // proposed a resolution for the requester to confirm.
-            if (issue.PortalState != PortalIssueState.Resolved)
-            {
-                visualTree.Content.MainPanel.AddPrimary(new ControlText()
-                {
-                    Text = _ => ConflictResource,
+                    Text = _ => message,
                     TextColor = _ => new PropertyColorText(TypeColorText.Secondary)
                 });
                 return;
@@ -110,11 +89,11 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Accept
                 PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Accept>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))?.ToString()
             );
 
-            form.Add(new PortalFormTitle(HeadlineResource));
+            form.Add(new PortalFormTitle(action.Name));
 
             // a dialog takes over the form alone, so what the reader is told belongs into it
-            form.Add(new ControlFormItemStaticText() { Text = _ => DescriptionResource });
-            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource, Icon = _ => new IconCheck() });
+            form.Add(new ControlFormItemStaticText() { Text = _ => I18N.Translate(renderContext.Request, DescriptionResource, action.State) });
+            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => action.Name, Icon = _ => new IconCheck() });
             visualTree.Content.MainPanel.AddPrimary(form);
         }
     }

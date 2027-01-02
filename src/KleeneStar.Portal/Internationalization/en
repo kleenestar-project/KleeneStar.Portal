@@ -94,7 +94,7 @@ issue.history.heading=HISTORY · {0} {1}
 issue.note.label=Note
 issue.not-found=Issue '{0}' was not found or is not shared with you.
 issue.relations.heading=RELATED ISSUES ({0})
-issue.resolution.banner=Resolution proposed. Please review and confirm that your request is resolved.
+issue.resolution.banner=Your request has a result. Please review it and confirm it, or tell us what is still open.
 issue.shared-with.heading=SHARED WITH ({0})
 issue.system=System
 issue.watchers.heading=WATCHERS ({0})
@@ -102,8 +102,8 @@ issue.watchers.heading=WATCHERS ({0})
 # Accept resolution
 accept.already-closed=This issue is already closed. Nothing further to do.
 accept.cancel=Cancel
-accept.conflict=No resolution has been proposed for this issue yet.
-accept.description=Confirm that your request is resolved. The issue is closed with it.
+accept.conflict=There is nothing to confirm for this issue at the moment.
+accept.description=Confirm that your request is settled. It moves on to “{0}”.
 accept.headline=Confirm resolution
 visibility.headline=Who sees this issue
 visibility.restricted=Only you and the people you shared this issue with can see it.
@@ -113,16 +113,14 @@ visibility.restrict=Restrict to participants
 visibility.open=Show to my organization
 visibility.cancel=Cancel
 accept.not-found=The issue was not found or is not shared with you.
-accept.submit=Confirm resolution
 
 # Reject resolution
 reject.cancel=Cancel
-reject.conflict=No resolution has been proposed for this issue yet.
-reject.description=Tell us briefly what is still open. The issue is reopened for the service team.
+reject.conflict=The issue cannot be sent back at the moment.
+reject.description=Tell us briefly what is still open. The issue goes back to the service team and moves on to “{0}”.
 reject.headline=Reject resolution
 reject.not-found=The issue was not found or is not shared with you.
 reject.reason.label=Reason
-reject.submit=Reject resolution
 
 # Share issue
 share.already=ALREADY SHARED WITH ({0})

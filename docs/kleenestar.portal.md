@@ -17,8 +17,21 @@ The portal-visible states are:
 - **Open**: The issue has been created by the requester and is waiting for the service team to start work.
 - **In Progress**: The service team is actively working on the issue. Internal sub-states (triage, escalated, on-hold) collapse into this state from the customer's point of view.
 - **Waiting on Requester**: The service team has asked the requester for additional information, an approval, or a confirmation. The issue is paused until the requester responds.
-- **Resolved**: The service team considers the issue done and proposes a resolution. The requester is asked to accept or reject the resolution.
-- **Closed**: The issue is finalized — either because the requester accepted the resolution, the time-to-confirm window expired, or the issue was closed administratively.
+- **Resolved**: The service team considers the issue done and proposes a resolution. The requester is asked to confirm it or to say what is still open.
+- **Closed**: The issue is finalized: confirmed by the requester, refused, or closed administratively.
+
+The state follows from the workflow, never from the name of a status, which is written in the language of the workspace: a status with an active transition marked `portal.accept` reads *Resolved*, whatever its category. Every other one goes by its category: *to do* reads *Open*, *in progress* and unknown ones *In Progress*, *waiting* reads *Waiting on Requester*, *done* reads *Closed*.
+
+### The answer of the requester
+
+What a requester can answer is part of the workflow. Two post functions mark the transitions meant for them (workflow editor, *Post functions*); they do nothing themselves:
+
+|Mark            |The transition
+|----------------|------------------------------------------------------------------------------------
+|`portal.accept` |confirms the result, such as *Confirm and close* or *Confirm receipt*
+|`portal.reject` |says that something is still open, such as *Reopen* or *Report a problem*; the portal asks for the reason
+
+The portal offers a marked transition under its own name, to the requester alone, while the issue stands in its source state and its guards are met. It is executed by `IWorkflowManager.ExecuteTransition` in the name of the requester, with guards, validators and post functions, in one commit, so automations, approvals, agreements and the audit learn of it like of any other move. A refusal is answered with its reason (`409`). Where the workflow marks nothing, nothing is offered: a finished issue simply reads *Closed*. The templates of the service desk carry the marks; a workflow set up before they existed gets them in the editor.
 
 ```
 ╔══════════════════════════════════════════════════════════════════════════════════════╗
@@ -38,7 +51,7 @@ The portal-visible states are:
 ║                                       ┌────▼─────┐                                   ║
 ║                                       │ resolved │                                   ║
 ║                                       └─┬──────┬─┘                                   ║
-║                                  reject │      │ accept / timeout                    ║
+║                                  reject │      │ accept                              ║
 ║                                         │      │                                     ║
 ║                                         │      ▼                                     ║
 ║                                         │  ╔════════╗                                ║
@@ -60,6 +73,8 @@ The portal additionally relies on two relationship concepts that are layered on 
 
 - **Sharing**: An explicit `Link` between an `Object` (the issue) and an `Identity` (a user from the same tenant) that grants the linked identity read/comment access to the issue without making them the requester. Shared identities appear in the issue's "Shared with" panel.
 - **Watching**: A subscription `Link` between an `Identity` and an `Object`. Watchers receive notifications on relevant state and comment events but do not gain additional read rights beyond what their group profile already permits.
+
+Plugins add to the details of an issue by an `IRequestDetailSource` (`KleeneStar.Core/WebPortal`, catalog `IRequestDetailManager`): sections of labels and values beneath the details, such as the device handed out for a request. They are shown to the requester, those the issue is shared with and the service team, not to a colleague who merely finds it among the issues of the organization. A source that fails is logged and left out.
 
 Beside these, the issue detail shows the **relations** of the underlying object (`ObjectRelation`, see `KleeneStar.Core/docs/kleenestar.relation.md`) under *Related issues*: caption as read from this issue's side (the inverse label where it is the target), the far end's key and title linked to its portal page, and its collapsed state. The projection is deliberately narrow - a relation is shown only when its far end is itself a portal issue the caller could open by key (a portal-visible class, read through `ObjectManager` so security levels apply). Links to internal records, to external addresses and obsolete relations stay on the operator side. The portal only reads relations; creating and removing them remains an operator action. `GET /api/1/issues/{issuekey}` carries the same list as `relations`, with the caption as stored (an i18n key for a seeded type).
 
@@ -449,7 +464,7 @@ The "My Issues" and "Organization" pages share a single list component differing
 
 Opening an issue slides a right-hand drawer over the current list, preserving navigation state. The drawer's header carries the issue key, the current status pill, the priority pill, and the inline actions *Watch / Watching*, *Share*, and close. The body splits into a vertical conversation stream (description + comments + system entries) on the left and a participant/metadata side panel on the right.
 
-When the issue is in the `Resolved` state, a banner at the top of the conversation invites the requester to **accept the resolution** (which closes the issue) or **reject** it (which sends it back to *In Progress* with a mandatory reason). System entries (status changes, share events, watch events, resolution events) are styled distinctly so they read as machine narration, not as human messages.
+While the workflow lets the requester confirm a result, a banner at the top of the conversation invites them to review it. The actions above it carry the names of the transitions (see *The answer of the requester*): one **confirms** the result, the other sends the issue back with a mandatory reason. System entries (status changes, share events, watch events, resolution events) are styled distinctly so they read as machine narration, not as human messages.
 
 The composer below the timeline supports two visibilities: *Public* — the default — produces a comment visible to the requester, the service team, and everyone the issue is shared with. *Service team only* is offered to the service team alone (an operator-side account opening the issue in the portal) and limits a comment to the service team: a customer — the requester included — never reads it and cannot write one (`CommentAudience`, see `KleeneStar.Core/docs/kleenestar.comment.md`). `⌘+Enter` submits.
 
@@ -536,8 +551,8 @@ The sitemap defines the hierarchical structure and navigation paths of the user 
 |`/org`                          |Organization Issues   |All issues in the user's tenant the active profile permits.
 |`/issues/{issueKey}`            |Issue Detail          |Page with description, history, composer, and side panel; `/issues/{issueKey}/preview` is the same content for a dialog.
 |`/issues/{issueKey}/share`      |Share Issue           |Modal for inviting additional identities of the same tenant.
-|`/issues/{issueKey}/accept`     |Accept Resolution     |Idempotent route that accepts a proposed resolution and closes the issue.
-|`/issues/{issueKey}/reject`     |Reject Resolution     |Modal for rejecting a proposed resolution with a mandatory reason.
+|`/issues/{issueKey}/accept`     |Accept Resolution     |Takes the transition marked `portal.accept`. Idempotent on a closed issue.
+|`/issues/{issueKey}/reject`     |Reject Resolution     |Takes the transition marked `portal.reject`, with a mandatory reason.
 |`/issues/{issueKey}/visibility` |Change Visibility     |Modal for restricting an issue to its participants.
 |`/issues/{issueKey}/delete`     |Delete Issue          |Modal for deleting one's own request.
 |`/services/{portalKey}`         |Service Portal        |The catalog of one service portal.
@@ -592,9 +607,9 @@ The events are:
 |`IssueWatched`            |An identity subscribed to an issue's notifications.
 |`IssueUnwatched`          |An identity unsubscribed from an issue's notifications.
 |`IssueResolutionProposed` |The service team proposed a resolution; the requester is asked to confirm.
-|`IssueResolutionAccepted` |The requester accepted a proposed resolution; the issue is closing.
-|`IssueResolutionRejected` |The requester rejected a proposed resolution; the issue returns to *In Progress*.
-|`IssueClosed`             |The issue has been closed — by acceptance, by timeout, or administratively.
+|`IssueResolutionAccepted` |The requester confirmed the result.
+|`IssueResolutionRejected` |The requester said what is still open; the issue went where the workflow leads it.
+|`IssueClosed`             |The confirmation of the requester closed the issue.
 
 The event payload includes:
 - The unique issue key

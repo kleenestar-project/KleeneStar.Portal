@@ -47,6 +47,7 @@ namespace KleeneStar.Portal.Test
             ("_importSourceManager", typeof(ImportSourceManager)),
             ("_importManager", typeof(ImportManager)),
             ("_notificationMailManager", typeof(NotificationMailManager)),
+            ("_requestDetailManager", typeof(RequestDetailManager)),
             ("_hierarchyRuleManager", typeof(HierarchyRuleManager)),
             ("_databaseSeedManager", typeof(DatabaseSeedManager)),
             ("_customQuickfilterManager", typeof(CustomQuickfilterManager)),

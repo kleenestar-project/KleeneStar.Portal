@@ -1,11 +1,11 @@
 using KleeneStar.Portal.WebPage;
 using KleeneStar.Core.WebPortal;
-using KleeneStar.Portal.WebDomain;
 using KleeneStar.Portal.WebIcon;
 using KleeneStar.Portal.WebManager;
 using KleeneStar.Portal.WebParameter;
 using KleeneStar.Portal.WebScope;
 using WebExpress.WebApp.WebPage;
+using WebExpress.WebCore.Internationalization;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebPage;
 using WebExpress.WebUI.WebControl;
@@ -40,9 +40,6 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Reject
         /// <summary>Resource key for the conflict message shown when no resolution is pending.</summary>
         public const string ConflictResource = "kleenestar.portal:reject.conflict";
 
-        /// <summary>Resource key for the submit button.</summary>
-        public const string SubmitResource = "kleenestar.portal:reject.submit";
-
         /// <summary>Resource key for the cancel button.</summary>
         public const string CancelResource = "kleenestar.portal:reject.cancel";
 
@@ -66,24 +63,17 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Reject
         {
             var keyParameter = renderContext.Request.GetParameter<IssueKeyParameter>();
             var issue = _portalManager.GetIssue(keyParameter?.Value);
+            var action = _portalManager.GetCapabilities(keyParameter?.Value).Reject;
 
-            visualTree.Title = HeadlineResource;
+            visualTree.Title = action?.Name ?? HeadlineResource;
 
-            if (issue is null)
+            if (issue is null || action is null)
             {
+                var message = issue is null ? NotFoundResource : ConflictResource;
+
                 visualTree.Content.MainPanel.AddPrimary(new ControlText()
                 {
-                    Text = _ => NotFoundResource,
-                    TextColor = _ => new PropertyColorText(TypeColorText.Secondary)
-                });
-                return;
-            }
-
-            if (issue.PortalState != PortalIssueState.Resolved)
-            {
-                visualTree.Content.MainPanel.AddPrimary(new ControlText()
-                {
-                    Text = _ => ConflictResource,
+                    Text = _ => message,
                     TextColor = _ => new PropertyColorText(TypeColorText.Secondary)
                 });
                 return;
@@ -95,9 +85,9 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Reject
                 PortalHub.GetUri<global::KleeneStar.Portal.WWW.Api._1_.Issues._issuekey_.Reject>()?.BindParameters(new IssueKeyParameter(keyParameter?.Value))?.ToString()
             );
 
-            form.Add(new PortalFormTitle(HeadlineResource));
+            form.Add(new PortalFormTitle(action.Name));
 
-            form.Add(new ControlFormItemStaticText() { Text = _ => DescriptionResource });
+            form.Add(new ControlFormItemStaticText() { Text = _ => I18N.Translate(renderContext.Request, DescriptionResource, action.State) });
             form.Add(new ControlFormItemInputText("portal-reject-reason")
             {
                 Name = _ => "reason",
@@ -106,7 +96,7 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_.Reject
                 Rows = _ => 3,
                 Required = _ => true
             });
-            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => SubmitResource, Icon = _ => new IconBan() });
+            form.AddPrimaryButton(new ControlFormItemButtonSubmit() { Text = _ => action.Name, Icon = _ => new IconTriangleExclamation() });
             visualTree.Content.MainPanel.AddPrimary(form);
         }
     }

@@ -94,7 +94,7 @@ issue.history.heading=VERLAUF · {0} {1}
 issue.note.label=Hinweis
 issue.not-found=Vorgang '{0}' wurde nicht gefunden oder ist nicht für dich freigegeben.
 issue.relations.heading=VERKNÜPFTE VORGÄNGE ({0})
-issue.resolution.banner=Lösung vorgeschlagen. Bitte prüfen und bestätigen, dass dein Anliegen behoben ist.
+issue.resolution.banner=Zu deinem Anliegen liegt ein Ergebnis vor. Bitte prüfe und bestätige es, oder melde, was noch offen ist.
 issue.shared-with.heading=GETEILT MIT ({0})
 issue.system=System
 issue.watchers.heading=BEOBACHTER ({0})
@@ -102,8 +102,8 @@ issue.watchers.heading=BEOBACHTER ({0})
 # Accept resolution
 accept.already-closed=Dieser Vorgang ist bereits geschlossen. Es ist nichts weiter zu tun.
 accept.cancel=Abbrechen
-accept.conflict=Für diesen Vorgang wurde noch keine Lösung vorgeschlagen.
-accept.description=Bestätige, dass dein Anliegen behoben ist. Der Vorgang wird damit geschlossen.
+accept.conflict=Für diesen Vorgang gibt es derzeit nichts zu bestätigen.
+accept.description=Bestätige, dass dein Anliegen erledigt ist. Der Vorgang geht damit in „{0}“ über.
 accept.headline=Lösung bestätigen
 visibility.headline=Wer diesen Vorgang sieht
 visibility.restricted=Nur Sie und die Personen, mit denen Sie den Vorgang geteilt haben, sehen ihn.
@@ -113,16 +113,14 @@ visibility.restrict=Auf Beteiligte beschränken
 visibility.open=Meiner Organisation zeigen
 visibility.cancel=Abbrechen
 accept.not-found=Vorgang wurde nicht gefunden oder ist nicht für dich freigegeben.
-accept.submit=Lösung bestätigen
 
 # Reject resolution
 reject.cancel=Abbrechen
-reject.conflict=Für diesen Vorgang wurde noch keine Lösung vorgeschlagen.
-reject.description=Sag uns kurz, was noch offen ist. Der Vorgang wird wieder in Bearbeitung genommen.
+reject.conflict=Dieser Vorgang kann derzeit nicht zurückgegeben werden.
+reject.description=Sag uns kurz, was noch offen ist. Der Vorgang geht zurück an das Serviceteam und in „{0}“ über.
 reject.headline=Lösung ablehnen
 reject.not-found=Vorgang wurde nicht gefunden oder ist nicht für dich freigegeben.
 reject.reason.label=Begründung
-reject.submit=Lösung ablehnen
 
 # Share issue
 share.already=BEREITS GETEILT MIT ({0})

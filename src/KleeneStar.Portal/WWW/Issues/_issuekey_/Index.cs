@@ -111,12 +111,6 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
         /// <summary>Resource key for the link to the visibility page.</summary>
         public const string VisibilityChangeResource = "kleenestar.portal:issue.visibility.change";
 
-        /// <summary>Resource key for the accept action.</summary>
-        public const string AcceptResource = "kleenestar.portal:accept.submit";
-
-        /// <summary>Resource key for the reject action.</summary>
-        public const string RejectResource = "kleenestar.portal:reject.submit";
-
         /// <summary>Resource key for the share action.</summary>
         public const string ShareResource = "kleenestar.portal:share.submit";
 
@@ -177,10 +171,15 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
                 };
             }
 
-            if (capabilities.CanResolve)
+            // named as the workflow names them: what "done" means is its matter
+            if (capabilities.Accept is { } accept)
             {
-                bar.Add(Action("portal-action-accept", AcceptResource, new IconCheck(), PortalHub.GetUri<Accept.Index>()?.BindParameters(key), TypeColorButton.Success));
-                bar.Add(Action("portal-action-reject", RejectResource, new IconBan(), PortalHub.GetUri<Reject.Index>()?.BindParameters(key), TypeColorButton.Danger));
+                bar.Add(Action("portal-action-accept", accept.Name, new IconCheck(), PortalHub.GetUri<Accept.Index>()?.BindParameters(key), TypeColorButton.Success));
+            }
+
+            if (capabilities.Reject is { } reject)
+            {
+                bar.Add(Action("portal-action-reject", reject.Name, new IconTriangleExclamation(), PortalHub.GetUri<Reject.Index>()?.BindParameters(key), TypeColorButton.Danger));
             }
 
             visualTree.Content.MainPanel.Headline.AddPrimary(bar);
@@ -228,6 +227,37 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
                 HeaderIcon = _ => icon,
                 Layout = _ => TypeLayoutSection.Rule
             };
+        }
+
+        /// <summary>
+        /// Builds a section a plugin adds, one list of label and value for each of its entries.
+        /// </summary>
+        /// <param name="section">What the plugin tells.</param>
+        /// <param name="index">The place among the sections, for the ids.</param>
+        /// <param name="translate">Translates a key; a plain text stays as it is.</param>
+        /// <param name="culture">The culture of the reader.</param>
+        /// <returns>The section.</returns>
+        private static ControlSection Details(RequestDetailSection section, int index, Func<string, string> translate, CultureInfo culture)
+        {
+            var control = Section($"portal-issue-extra-{index}", section.Title, section.Icon ?? new IconCircleInfo());
+
+            foreach (var (entry, number) in section.Entries.Select((x, i) => (x, i)))
+            {
+                var list = new ControlPanel($"portal-issue-extra-{index}-{number}") { Classes = ["ks-detail-list"] };
+
+                foreach (var detail in entry)
+                {
+                    var label = translate(detail.Label);
+                    var value = detail.Moment?.ToString("d", culture) ?? translate(detail.Value ?? string.Empty);
+
+                    list.Add(new ControlText() { Text = _ => label, Classes = ["ks-detail-label"] });
+                    list.Add(new ControlText() { Text = _ => value, Classes = ["ks-detail-value"] });
+                }
+
+                control.Add(list);
+            }
+
+            return control;
         }
 
         /// <summary>
@@ -427,8 +457,10 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
                 Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.None, PropertySpacing.Space.None, PropertySpacing.Space.Three, PropertySpacing.Space.None)
             });
 
-            // resolution-acceptance banner — only when state == Resolved
-            if (issue.PortalState == PortalIssueState.Resolved)
+            var capabilities = portalManager.GetCapabilities(issue.Key);
+
+            // told to whoever can answer it
+            if (capabilities.Accept is not null)
             {
                 main(new ControlText()
                 {
@@ -437,8 +469,6 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
                     Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.None, PropertySpacing.Space.None, PropertySpacing.Space.Three, PropertySpacing.Space.None)
                 });
             }
-
-            var capabilities = portalManager.GetCapabilities(issue.Key);
 
             AddActions(renderContext, visualTree, issue, capabilities);
 
@@ -497,6 +527,13 @@ namespace KleeneStar.Portal.WWW.Issues._issuekey_
 
             detailsSection.Add(details);
             side(detailsSection);
+
+            // what plugins know about the request, such as the device handed out for it
+            foreach (var (section, index) in portalManager.GetDetails(issue.Key).Select((x, i) => (x, i)))
+            {
+                side(Details(section, index, Translate, culture));
+            }
+
             side(People(issue, capabilities));
 
             if (capabilities.CanShare || issue.SharedWith.Count > 0)

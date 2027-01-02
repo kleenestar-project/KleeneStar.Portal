@@ -1,5 +1,6 @@
 using KleeneStar.Core;
 using KleeneStar.Core.WebPermission;
+using KleeneStar.Core.WebWorkflow.PostFunctions;
 using KleeneStar.Model.Entities;
 using KleeneStar.Portal.WebDomain;
 using KleeneStar.Portal.WebManager;
@@ -705,8 +706,11 @@ namespace KleeneStar.Portal.Test.WebManager
             var manager = Seed(connectionString);
             using var acting = ActAs(ActingIdentityId);
 
+            SeedWorkflow(connectionString);
             StampStatus(connectionString, ForeignObjectId, "Resolved");
 
+            Assert.Null(manager.GetCapabilities("SD-2").Accept);
+            Assert.Null(manager.GetCapabilities("SD-2").Reject);
             Assert.Throws<PortalForbiddenException>(() => manager.AcceptResolution("SD-2"));
             Assert.Throws<PortalForbiddenException>(() => manager.RejectResolution("SD-2", "not mine"));
         }
@@ -826,8 +830,8 @@ namespace KleeneStar.Portal.Test.WebManager
 
         /// <summary>
         /// The category of the stamped status drives the collapsed portal state:
-        /// To-Do reads Open, Waiting reads WaitingOnRequester, the Done category splits
-        /// into Resolved (non-terminal name) and Closed (terminal name).
+        /// To-Do reads Open, Waiting reads WaitingOnRequester, Done reads Closed - unless the
+        /// workflow lets the requester confirm from there, which reads Resolved.
         /// </summary>
         [Theory]
         [InlineData("New", PortalIssueState.Open)]
@@ -841,6 +845,7 @@ namespace KleeneStar.Portal.Test.WebManager
             var manager = Seed(connectionString);
             using var acting = ActAs(ActingIdentityId);
 
+            SeedWorkflow(connectionString);
             StampStatus(connectionString, MineObjectId, statusName);
 
             Assert.Equal(expected, manager.GetIssue("SD-1")!.PortalState);
@@ -1163,8 +1168,7 @@ namespace KleeneStar.Portal.Test.WebManager
         }
 
         /// <summary>
-        /// AcceptResolution closes a Resolved issue (terminal Done-category status),
-        /// appends the machine narration to the timeline, and raises the acceptance,
+        /// AcceptResolution takes the transition the workflow marks for it, appends the machine narration to the timeline, and raises the acceptance,
         /// closed, and updated events. Accepting a non-Resolved, non-Closed issue is
         /// a state conflict (concept §API: 409).
         /// </summary>
@@ -1174,6 +1178,8 @@ namespace KleeneStar.Portal.Test.WebManager
             var connectionString = nameof(AcceptResolution_ClosesResolvedIssue);
             var manager = Seed(connectionString);
             using var acting = ActAs(ActingIdentityId);
+
+            SeedWorkflow(connectionString);
 
             var accepted = 0;
             var closed = 0;
@@ -1189,7 +1195,7 @@ namespace KleeneStar.Portal.Test.WebManager
             var issue = manager.AcceptResolution("SD-1");
 
             Assert.Equal(PortalIssueState.Closed, issue!.PortalState);
-            Assert.Contains(issue.Comments, c => c.Text.Contains("Resolution accepted"));
+            Assert.Contains(issue.Comments, c => c.Text == "Close: Resolved → Closed");
             Assert.Equal(1, accepted);
             Assert.Equal(1, closed);
 
@@ -1202,7 +1208,7 @@ namespace KleeneStar.Portal.Test.WebManager
         }
 
         /// <summary>
-        /// RejectResolution demands a reason, returns the issue to In Progress, and
+        /// RejectResolution demands a reason, takes the transition the workflow marks for it, and
         /// appends the reason to the timeline. Rejecting a non-Resolved issue is a
         /// state conflict (concept §API: 409).
         /// </summary>
@@ -1212,6 +1218,8 @@ namespace KleeneStar.Portal.Test.WebManager
             var connectionString = nameof(RejectResolution_ReturnsIssueToInProgress);
             var manager = Seed(connectionString);
             using var acting = ActAs(ActingIdentityId);
+
+            SeedWorkflow(connectionString);
 
             Assert.ThrowsAny<ArgumentException>(() => manager.RejectResolution("SD-1", " "));
 
@@ -1226,7 +1234,7 @@ namespace KleeneStar.Portal.Test.WebManager
             var issue = manager.RejectResolution("SD-1", "Mail still not arriving.");
 
             Assert.Equal(PortalIssueState.InProgress, issue!.PortalState);
-            Assert.Contains(issue.Comments, c => c.Text.Contains("Mail still not arriving."));
+            Assert.Contains(issue.Comments, c => c.Text == "Reopen: Mail still not arriving.");
             Assert.Equal(1, rejected);
         }
 
@@ -1247,7 +1255,7 @@ namespace KleeneStar.Portal.Test.WebManager
 
         /// <summary>
         /// <see cref="IPortalManager.NotifyResolutionProposed"/> raises the event
-        /// for an object whose workflow status collapses to <c>Resolved</c>, and
+        /// for an object from whose workflow status the requester confirms the result, and
         /// stays silent for an object in any other state.
         /// </summary>
         [Fact]
@@ -1256,6 +1264,8 @@ namespace KleeneStar.Portal.Test.WebManager
             var connectionString = nameof(NotifyResolutionProposed_FiresOnlyForResolvedIssues);
             var manager = Seed(connectionString);
             using var acting = ActAs(ActingIdentityId);
+
+            SeedWorkflow(connectionString);
 
             var raised = 0;
             IIssue? raisedIssue = null;
@@ -1447,20 +1457,22 @@ namespace KleeneStar.Portal.Test.WebManager
                 WorkflowStatuses = [.. statuses.Select(s => new WorkflowStatus { StatusId = s.Value, IsStart = s.Key == "New" })]
             });
 
-            void addTransition(string name, string from, string to) => db.Transitions.Add(new Transition
+            void addTransition(string name, string from, string to, params string[] functions) => db.Transitions.Add(new Transition
             {
                 Name = name,
                 WorkflowId = workflowId,
                 SourceId = statuses[from],
                 TargetId = statuses[to],
-                State = TransitionState.Active
+                State = TransitionState.Active,
+                PostFunctionKeys = [.. functions]
             });
 
             addTransition("Start", "New", "In Progress");
             addTransition("Ask", "In Progress", "Waiting on Requester");
             addTransition("Resolve", "In Progress", "Resolved");
             addTransition("Resolve again", "Waiting on Requester", "Resolved");
-            addTransition("Close", "Resolved", "Closed");
+            addTransition("Close", "Resolved", "Closed", PortalAcceptPostFunction.RuleKey);
+            addTransition("Reopen", "Resolved", "In Progress", PortalRejectPostFunction.RuleKey);
 
             var field = db.Fields.First(f => f.Id == WorkflowFieldId);
             field.WorkflowId = workflowId;

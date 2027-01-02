@@ -400,35 +400,46 @@ namespace KleeneStar.Portal.WebManager
         IIssue Unwatch(string issueKey);
 
         /// <summary>
-        /// Accepts a proposed resolution and closes the issue.
+        /// Accepts a proposed resolution: takes the transition the workflow marks for it
+        /// (<c>portal.accept</c>), with its rules and post functions. An issue that is closed
+        /// already stays as it is.
         /// </summary>
         /// <param name="issueKey">The issue whose resolution is accepted.</param>
         /// <returns>The updated issue.</returns>
+        /// <exception cref="PortalConflictException">
+        /// The workflow offers no such transition from the state of the issue, or refuses it.
+        /// </exception>
         IIssue AcceptResolution(string issueKey);
 
         /// <summary>
-        /// Rejects a proposed resolution and returns the issue to <see cref="PortalIssueState.InProgress"/>.
+        /// Rejects a proposed resolution: takes the transition the workflow marks for it
+        /// (<c>portal.reject</c>) and writes the reason into the discussion.
         /// </summary>
         /// <param name="issueKey">The issue whose resolution is rejected.</param>
         /// <param name="reason">The mandatory rejection reason.</param>
         /// <returns>The updated issue.</returns>
         /// <exception cref="PortalConflictException">
-        /// Thrown when the issue is not in <see cref="PortalIssueState.Resolved"/> (the
-        /// concept document's 409 Conflict on accepting / rejecting a non-proposed
-        /// resolution).
+        /// The workflow offers no such transition from the state of the issue, or refuses it.
         /// </exception>
         IIssue RejectResolution(string issueKey, string reason);
 
         /// <summary>
-        /// Fires the <see cref="IssueResolutionProposed"/> event for an issue whose
-        /// workflow status has just been stamped with a Done-category, non-terminal
-        /// status by the operator workflow. No-op when the object is unknown, when the
+        /// Fires the <see cref="IssueResolutionProposed"/> event for an issue that has just
+        /// reached a state from which the requester confirms the result. No-op when the object is unknown, when the
         /// object's class is not portal-visible, or when the new state does not
         /// collapse to <see cref="PortalIssueState.Resolved"/>.
         /// </summary>
         /// <param name="objectId">The underlying object id.</param>
         /// <returns>The projected issue when the event was raised, <see langword="null"/> otherwise.</returns>
         IIssue NotifyResolutionProposed(Guid objectId);
+
+        /// <summary>
+        /// Returns what plugins tell about an issue, such as the device handed out for it.
+        /// </summary>
+        /// <param name="issueKey">The issue.</param>
+        /// <returns>The sections; empty for everybody but the requester, whom the issue is shared
+        /// with and the service team.</returns>
+        IReadOnlyList<RequestDetailSection> GetDetails(string issueKey);
 
         /// <summary>
         /// Determines whether a portal has a knowledge base.
