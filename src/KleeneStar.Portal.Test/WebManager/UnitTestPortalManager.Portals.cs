@@ -147,6 +147,55 @@ namespace KleeneStar.Portal.Test.WebManager
         }
 
         /// <summary>
+        /// A value somebody else has in a unique field is refused by name before a request exists;
+        /// a preset of such a field serves the first request only.
+        /// </summary>
+        [Fact]
+        public void CreateIssue_KeepsUniqueValuesApart()
+        {
+            const string connectionString = nameof(CreateIssue_KeepsUniqueValuesApart);
+            var manager = Seed(connectionString);
+            var templateId = SeedServiceRequest(connectionString, "Laptop");
+            var fieldId = Guid.NewGuid();
+            Configure(connectionString, templateId, null, ("Number", PortalFieldSetting.Optional));
+
+            using (var db = PortalHubFixture.CreateDbContext(connectionString))
+            {
+                db.Fields.Add(new Field { Id = fieldId, Name = "Number", ClassId = IncidentClassId, FieldType = FieldType.Text, State = FieldState.Active, Unique = true });
+                db.Templates.Single(x => x.Id == templateId).Presets = """{"Number":"N-1"}""";
+                db.SaveChanges();
+            }
+
+            using var scope = ActAs(ActingIdentityId);
+
+            string? Create(string? number)
+            {
+                var values = number is null ? null : new Dictionary<string, string> { ["Number"] = number };
+                var issue = manager.CreateIssue("sd-incident", "laptop", "My laptop", null, null, values: values);
+
+                return CoreHub.ValueManager.GetValue(CoreHub.ObjectManager.GetObjectByKey(issue.Key).Id, fieldId)?.Data;
+            }
+
+            int Count()
+            {
+                using var db = PortalHubFixture.CreateDbContext(connectionString);
+
+                return db.Objects.Count();
+            }
+
+            Assert.Equal("N-1", Create(null));
+            Assert.Null(Create(null));
+            Assert.Equal("N-2", Create("N-2"));
+
+            var before = Count();
+            var refused = Assert.Throws<PortalConflictException>(() => Create("N-2"));
+
+            Assert.Equal("kleenestar.portal:create.refused.unique", refused.Message);
+            Assert.Equal(["Number"], refused.Arguments);
+            Assert.Equal(before, Count());
+        }
+
+        /// <summary>
         /// An optional field that is not sent keeps its preset, one sent empty loses it.
         /// </summary>
         [Theory]

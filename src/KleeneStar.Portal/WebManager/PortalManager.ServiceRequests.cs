@@ -5,6 +5,7 @@ using WebExpress.WebApp.WebRestApi;
 using KleeneStar.Core.WebRestApi;
 using KleeneStar.Core;
 using KleeneStar.Core.WebControl;
+using KleeneStar.Core.WebManager;
 using KleeneStar.Core.WebParameter;
 using KleeneStar.Core.WebPermissions;
 using KleeneStar.Model.Entities;
@@ -102,7 +103,8 @@ private static TemplateEntity FindServiceRequest(Guid classId, string templateKe
         /// <summary>
         /// Writes the preset values of a service request onto a new issue. The title, the
         /// details, the priority and the workflow state are handled by their own paths;
-        /// values a field cannot take from a preset are left out.
+        /// values a field cannot take from a preset are left out, and so is one of a unique field
+        /// that another object has.
         /// </summary>
         /// <param name="objectId">The new object.</param>
         /// <param name="context">The class of the object.</param>
@@ -121,7 +123,7 @@ private static TemplateEntity FindServiceRequest(Guid classId, string templateKe
 
             foreach (var field in fields)
             {
-                if (presets.TryGetValue(field.Name, out var value) && !string.IsNullOrWhiteSpace(value))
+                if (presets.TryGetValue(field.Name, out var value) && !string.IsNullOrWhiteSpace(value) && !ObjectWriteRules.IsTaken(field, value, objectId))
                 {
                     SetFieldValue(objectId, field.Id, value);
                 }

@@ -296,6 +296,7 @@ help.share.text=Sie können Kollegen Ihrer Organisation zu einer Anfrage einlade
 help.notifications.heading=Benachrichtigungen
 help.notifications.text=Die Glocke in der Kopfzeile zeigt Ihre letzten Benachrichtigungen.
 create.refused.required=Bitte fülle alle Pflichtfelder aus.
+create.refused.unique=Dieser Wert ist im Feld „{0}“ bereits vergeben. Bitte gib einen anderen ein.
 delete.refused.children=Diese Anfrage kann nicht gelöscht werden, weil ihr weitere Vorgänge untergeordnet sind.
 archived.refused=Diese Anfrage gehört zu einem archivierten Arbeitsbereich und kann nur noch gelesen werden.
 home.action.help=Hilfe

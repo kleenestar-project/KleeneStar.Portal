@@ -451,6 +451,8 @@ namespace KleeneStar.Portal.WebManager
                     throw new PortalConflictException("kleenestar.portal:create.refused.required");
                 }
 
+                using var held = ObjectWriteRules.HoldUnique(cls.Id);
+
                 TakeOver(definition, values, presets);
                 priority = string.IsNullOrWhiteSpace(priority) ? presets.GetValueOrDefault("Priority") : priority;
 
@@ -478,32 +480,32 @@ namespace KleeneStar.Portal.WebManager
                     Updated = now
                 };
 
-                CoreHub.ObjectManager.Add(entity);
-
-                if (serviceRequest is not null)
+                // the request is created with everything it says in one commit: an approval its
+                // first state asks for, and every rule that reacts, finds it complete
+                using (CoreHub.CommitManager.BeginCommit(entity.Id, CommitType.Created, viewer.Id))
                 {
-                    CoreHub.ServicePortalManager.RecordServiceRequest(entity.Id, serviceRequest);
+                    CoreHub.ObjectManager.Add(entity);
+
+                    if (serviceRequest is not null)
+                    {
+                        CoreHub.ServicePortalManager.RecordServiceRequest(entity.Id, serviceRequest);
+                    }
+
+                    if (context.WorkflowField is not null && InitialStatus(context) is { } initialStatus)
+                    {
+                        SetFieldValue(entity.Id, context.WorkflowField.Id, initialStatus.Name);
+                    }
+
+                    // stamp the requested priority (resolved against the class's priorities)
+                    var resolvedPriority = ResolvePriority(cls.Id, priority);
+
+                    if (context.PriorityField is not null && resolvedPriority is not null)
+                    {
+                        SetFieldValue(entity.Id, context.PriorityField.Id, resolvedPriority.Name);
+                    }
+
+                    ApplyPresets(entity.Id, context, presets);
                 }
-
-                // stamp the initial workflow status (the To-Do-category status of the class)
-                var initialStatus = context.Statuses
-                    .FirstOrDefault(s => MapCategory(context, s) == PortalIssueState.Open)
-                    ?? context.Statuses.FirstOrDefault();
-
-                if (context.WorkflowField is not null && initialStatus is not null)
-                {
-                    SetFieldValue(entity.Id, context.WorkflowField.Id, initialStatus.Name);
-                }
-
-                // stamp the requested priority (resolved against the class's priorities)
-                var resolvedPriority = ResolvePriority(cls.Id, priority);
-
-                if (context.PriorityField is not null && resolvedPriority is not null)
-                {
-                    SetFieldValue(entity.Id, context.PriorityField.Id, resolvedPriority.Name);
-                }
-
-                ApplyPresets(entity.Id, context, presets);
 
                 // the requester always watches their own submission
                 if (me is Guid requesterId)
@@ -517,6 +519,24 @@ namespace KleeneStar.Portal.WebManager
 
                 return issue;
             }
+        }
+
+        /// <summary>
+        /// Returns the state a new request starts in: where its workflow starts, as an object
+        /// created anywhere else does. Guessed by its category, a request could start behind the
+        /// approval its workflow begins with.
+        /// </summary>
+        /// <param name="context">The class of the request.</param>
+        /// <returns>The state, or <see langword="null"/> when the class has none.</returns>
+        private static Status InitialStatus(ClassContext context)
+        {
+            var workflow = context.WorkflowField?.WorkflowId is Guid workflowId
+                ? CoreHub.WorkflowManager.GetWorkflowWithStructure(workflowId)
+                : null;
+
+            return (workflow is null ? null : CoreHub.WorkflowManager.GetTargetStatuses(workflow, null).FirstOrDefault())
+                ?? context.Statuses.FirstOrDefault(s => MapCategory(context, s) == PortalIssueState.Open)
+                ?? context.Statuses.FirstOrDefault();
         }
 
         /// <inheritdoc/>

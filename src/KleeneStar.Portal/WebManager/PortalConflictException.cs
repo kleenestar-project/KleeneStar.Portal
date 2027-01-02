@@ -16,10 +16,17 @@ namespace KleeneStar.Portal.WebManager
         /// <summary>
         /// Initializes a new instance of the class.
         /// </summary>
-        /// <param name="message">A human-readable description of the conflict.</param>
-        public PortalConflictException(string message)
+        /// <param name="message">A human-readable description of the conflict, or its i18n key.</param>
+        /// <param name="arguments">What the text of the key names.</param>
+        public PortalConflictException(string message, params object[] arguments)
             : base(message)
         {
+            Arguments = arguments ?? [];
         }
+
+        /// <summary>
+        /// Gets what the text of the key names.
+        /// </summary>
+        public object[] Arguments { get; }
     }
 }

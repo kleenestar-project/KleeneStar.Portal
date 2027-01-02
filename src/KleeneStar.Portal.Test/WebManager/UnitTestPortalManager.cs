@@ -878,6 +878,41 @@ namespace KleeneStar.Portal.Test.WebManager
         }
 
         /// <summary>
+        /// A request starts where its workflow starts, whatever the categories of its states say:
+        /// guessed by them, it would start behind the approval the workflow begins with.
+        /// </summary>
+        [Fact]
+        public void CreateIssue_StartsWhereTheWorkflowStarts()
+        {
+            var connectionString = nameof(CreateIssue_StartsWhereTheWorkflowStarts);
+            var manager = Seed(connectionString);
+            using var acting = ActAs(ActingIdentityId);
+
+            SeedWorkflow(connectionString);
+
+            using (var db = PortalHubFixture.CreateDbContext(connectionString))
+            {
+                db.Statuses.Single(x => x.ClassId == IncidentClassId && x.Name == "New").CategoryId = CategoryWaitingId;
+                db.Statuses.Single(x => x.ClassId == IncidentClassId && x.Name == "In Progress").CategoryId = CategoryTodoId;
+                db.SaveChanges();
+            }
+
+            var commits = new List<Commit>();
+            CoreHub.CommitManager.CommitAdded += (_, commit) => commits.Add(commit);
+
+            var issue = manager.CreateIssue("sd-incident", null, "Order", null, "P2");
+            var @object = CoreHub.ObjectManager.GetObjectByKey(issue.Key);
+
+            Assert.Equal("New", CoreHub.ValueManager.GetValue(@object.Id, WorkflowFieldId).Data);
+
+            // rules and approvals see the request complete
+            var commit = Assert.Single(commits, x => x.ObjectId == @object.Id);
+
+            Assert.Equal(CommitType.Created, commit.Type);
+            Assert.Contains(commit.Changes, x => x.FieldId == WorkflowFieldId);
+        }
+
+        /// <summary>
         /// CreateIssue validates its required arguments and rejects unknown request
         /// types.
         /// </summary>

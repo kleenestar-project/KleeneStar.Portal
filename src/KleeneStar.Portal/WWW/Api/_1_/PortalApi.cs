@@ -135,7 +135,7 @@ namespace KleeneStar.Portal.WWW.Api._1_
             }
             catch (KleeneStar.Portal.WebManager.PortalConflictException ex)
             {
-                return Conflict(Translate(request, ex.Message));
+                return Conflict(Translate(request, ex.Message, ex.Arguments));
             }
             catch (KleeneStar.Portal.WebManager.PortalForbiddenException ex)
             {
@@ -148,10 +148,11 @@ namespace KleeneStar.Portal.WWW.Api._1_
         /// </summary>
         /// <param name="request">The request whose language is used.</param>
         /// <param name="message">The message or resource key.</param>
+        /// <param name="arguments">What the text of the key names.</param>
         /// <returns>The text.</returns>
-        internal static string Translate(IRequest request, string message)
+        internal static string Translate(IRequest request, string message, params object[] arguments)
         {
-            return I18N.Translate(request, message);
+            return arguments is { Length: > 0 } ? I18N.Translate(request, message, arguments) : I18N.Translate(request, message);
         }
 
         /// <summary>

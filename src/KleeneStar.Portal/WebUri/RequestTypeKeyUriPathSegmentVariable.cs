@@ -7,7 +7,8 @@ namespace KleeneStar.Portal.WebUri
     /// <summary>
     /// Variable path segment that captures a request-type slug (e.g. <c>report-incident</c>).
     /// The regex matches the lower-case, dash-separated slugs that
-    /// <c>PortalManager</c> produces from class display names.
+    /// <c>PortalManager</c> produces from class display names. They keep the letters of every
+    /// language, and a path arrives percent-encoded.
     /// </summary>
     /// <typeparam name="TParameter">The parameter type.</typeparam>
     public class RequestTypeKeyUriPathSegmentVariable<TParameter> : UriPathSegmentVariableRegex<TParameter>
@@ -18,7 +19,7 @@ namespace KleeneStar.Portal.WebUri
         /// </summary>
         /// <param name="tag">The tag or null.</param>
         public RequestTypeKeyUriPathSegmentVariable(object tag = null)
-            : base(@"^[a-z0-9]+(-[a-z0-9]+)*$", tag)
+            : base(@"^(?:[\p{L}\p{Nd}]|%[0-9A-Fa-f]{2})+(?:-(?:[\p{L}\p{Nd}]|%[0-9A-Fa-f]{2})+)*$", tag)
         {
         }
 

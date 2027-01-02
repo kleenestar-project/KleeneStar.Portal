@@ -41,7 +41,7 @@ namespace KleeneStar.Portal.WebManager
 
         /// <summary>
         /// Adds what the requester entered to the presets, as far as the form asks for it, and
-        /// refuses a missing required value. An optional field that was not sent at all keeps
+        /// refuses a missing required value and one another object has in a unique field. An optional field that was not sent at all keeps
         /// its preset; one that was sent empty loses it.
         /// </summary>
         private static void TakeOver(RequestFormDefinition definition, IReadOnlyDictionary<string, string> entered, Dictionary<string, string> presets)
@@ -65,6 +65,11 @@ namespace KleeneStar.Portal.WebManager
                 if (!sent)
                 {
                     continue;
+                }
+
+                if (ObjectWriteRules.IsTaken(field.Field, value, Guid.Empty))
+                {
+                    throw new PortalConflictException("kleenestar.portal:create.refused.unique", field.Field.DisplayName ?? field.Field.Name);
                 }
 
                 // what the form asked for is what was entered, an emptied preset included

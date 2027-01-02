@@ -296,6 +296,7 @@ help.share.text=You can invite colleagues of your organization to a request, or 
 help.notifications.heading=Notifications
 help.notifications.text=The bell in the header shows your latest notifications.
 create.refused.required=Please fill in all required fields.
+create.refused.unique=This value is already used in the field "{0}". Please enter another one.
 delete.refused.children=This request cannot be deleted because other records belong to it.
 archived.refused=This request belongs to an archived workspace and can only be read.
 home.action.help=Help
