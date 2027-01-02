@@ -681,6 +681,8 @@ An organization may have a parent (`Organization.ParentId`). Who belongs to a su
 
 A participant shares a request with accounts, groups and organizations (*Share* on the request).
 
+The same organizations say who approves for their members (head and further responsibilities, `KleeneStar.Core/docs/kleenestar.approval.md`). Mind the other effect when building a tree of units: a common organization at the top lets its members share with each other.
+
 An **organization** (`Organization`, maintained under *Settings → User management → Organizations* by
 administrators) is a circle of tenants, groups and single accounts. An account belongs to it when it
 is named, when its tenant is, or when one of its groups is.
